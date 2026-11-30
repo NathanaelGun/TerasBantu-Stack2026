@@ -76,9 +76,20 @@ function getInitialDemoProfileId(): string | null {
   return null;
 }
 
+function getInitialLanguage(): AppLanguage {
+  try {
+    const param = new URLSearchParams(window.location.search).get('lang')?.toLowerCase();
+    if (param === 'en') return 'en';
+    if (param === 'id') return 'id';
+  } catch {
+    // ignore URL parsing issues
+  }
+  return 'id';
+}
+
 export const App: React.FC = () => {
   const [db, setDb] = useState<DemoDatabase>(() => loadInitialDb());
-  const [lang, setLang] = useState<AppLanguage>('id');
+  const [lang, setLang] = useState<AppLanguage>(() => getInitialLanguage());
 
   // Start on 1A Splash Screen -> transitions smoothly to 1B Login (or optional ?demo=sari direct preview)
   const [currentProfileId, setCurrentProfileId] = useState<string | null>(() =>

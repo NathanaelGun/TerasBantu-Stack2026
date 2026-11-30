@@ -1,0 +1,13 @@
+{
+  "name": "terasbantu-stack2026",
+  "private": true,
+  "version": "0.1.0-semifinal",
+  "description": "TerasBantu — Accountable, Privacy-First Errand Dispatch for Older Residents, Neighborhood Volunteers & RT/RW Officers (STACK 2026 Semifinal Prototype by Team larpathon)",
+  "scripts": {
+    "setup": "npm --prefix terasbantu-mobile ci",
+    "dev": "npm --prefix terasbantu-mobile run dev",
+    "build": "npm --prefix terasbantu-mobile run build",
+    "preview": "npm --prefix terasbantu-mobile run preview",
+    "test": "npm --prefix terasbantu-mobile test"
+  }
+}

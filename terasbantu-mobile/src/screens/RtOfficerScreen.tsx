@@ -775,17 +775,17 @@ export const RtOfficerScreen: React.FC<RtOfficerScreenProps> = ({
             </div>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 11 }}>
               <div>
-                <label className="field-label">Uang diterima (Rp)</label>
+                <label className="field-label">{lang === 'id' ? 'Uang diterima (Rp)' : 'Cash received (Rp)'}</label>
                 <input type="number" min={0} step={1000} className="field-input" value={cashReceived} onChange={(e) => setCashReceived(e.target.value)} />
               </div>
               <div>
-                <label className="field-label">Kembalian (Rp)</label>
+                <label className="field-label">{lang === 'id' ? 'Kembalian (Rp)' : 'Change returned (Rp)'}</label>
                 <input type="number" min={0} step={1000} className="field-input" value={changeReturned} onChange={(e) => setChangeReturned(e.target.value)} />
               </div>
             </div>
             {deliverError && <div className="senior-inline-error" style={{ marginBottom: 10 }}>{deliverError}</div>}
             <button type="submit" className="ref-cta-btn">
-              <CheckCircle2 size={18} /> Simpan Pengantaran
+              <CheckCircle2 size={18} /> {lang === 'id' ? 'Simpan Pengantaran' : 'Save Delivery Record'}
             </button>
           </form>
         </div>
@@ -796,8 +796,10 @@ export const RtOfficerScreen: React.FC<RtOfficerScreenProps> = ({
           <div className="sheet-panel" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-handle" />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <span style={{ fontSize: 16.5, fontWeight: 700 }}>Tautkan Keluarga / Pendamping</span>
-              <button type="button" onClick={() => setShowCaregiverSheet(false)} style={{ border: 'none', background: '#F1F3F2', width: 32, height: 32, borderRadius: 99, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={16} /></button>
+              <span style={{ fontSize: 16.5, fontWeight: 700 }}>
+                {lang === 'id' ? 'Tautkan Keluarga / Pendamping' : 'Link Caregiver / Relative'}
+              </span>
+              <button type="button" aria-label={lang === 'id' ? 'Tutup' : 'Close'} onClick={() => setShowCaregiverSheet(false)} style={{ border: 'none', background: '#F1F3F2', width: 32, height: 32, borderRadius: 99, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={16} /></button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {rtResidents.map((res) => (
@@ -809,7 +811,7 @@ export const RtOfficerScreen: React.FC<RtOfficerScreenProps> = ({
                     value={res.caregiver_id ?? ''}
                     onChange={(e) => onLinkCaregiver(res.resident_id, e.target.value ? e.target.value : null)}
                   >
-                    <option value="">— Belum ditautkan —</option>
+                    <option value="">{lang === 'id' ? '— Belum ditautkan —' : '— Not linked yet —'}</option>
                     {caregivers.map((cg) => (
                       <option key={cg.id} value={cg.id}>{cg.full_name} ({cg.email})</option>
                     ))}
@@ -826,8 +828,10 @@ export const RtOfficerScreen: React.FC<RtOfficerScreenProps> = ({
           <div className="sheet-panel" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-handle" />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
-              <span style={{ fontSize: 16.5, fontWeight: 700 }}>Log Audit RT 07 (Append-Only)</span>
-              <button type="button" onClick={() => setShowAuditSheet(false)} style={{ border: 'none', background: '#F1F3F2', width: 32, height: 32, borderRadius: 99, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={16} /></button>
+              <span style={{ fontSize: 16.5, fontWeight: 700 }}>
+                {lang === 'id' ? 'Log Audit RT 07 (Append-Only)' : 'RT 07 Audit Log (Append-Only)'}
+              </span>
+              <button type="button" aria-label={lang === 'id' ? 'Tutup' : 'Close'} onClick={() => setShowAuditSheet(false)} style={{ border: 'none', background: '#F1F3F2', width: 32, height: 32, borderRadius: 99, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={16} /></button>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {rtEvents.slice(0, 10).map((ev) => (
@@ -847,14 +851,38 @@ export const RtOfficerScreen: React.FC<RtOfficerScreenProps> = ({
             <div className="sheet-handle" />
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
               <CalendarClock size={19} color="#135B41" />
-              <span style={{ fontSize: 16.5, fontWeight: 700 }}>Fitur Phase 2 (Final Day STACK 2026)</span>
+              <span style={{ fontSize: 16.5, fontWeight: 700 }}>
+                {lang === 'id'
+                  ? 'Rencana Fitur Final Day (19 Des 2026)'
+                  : 'Planned Final Day Tasks (19 Dec 2026)'}
+              </span>
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, marginBottom: 12 }}>
-              <div className="civic-card" style={{ padding: 10 }}><strong>1. Live SQL M1–M3 & Ekspor CSV</strong></div>
-              <div className="civic-card" style={{ padding: 10 }}><strong>2. Permintaan Berulang Mingguan (pg_cron)</strong></div>
-              <div className="civic-card" style={{ padding: 10 }}><strong>3. Top Usability Fix & Regression QA</strong></div>
+              <div className="civic-card" style={{ padding: 10 }}>
+                <strong>
+                  {lang === 'id'
+                    ? '1. Ringkasan Mingguan RT Live (SQL M1–M3 & Ekspor CSV)'
+                    : '1. Live RT Weekly Summary (SQL M1–M3 Metrics & CSV Export)'}
+                </strong>
+              </div>
+              <div className="civic-card" style={{ padding: 10 }}>
+                <strong>
+                  {lang === 'id'
+                    ? '2. Permintaan Berulang Mingguan (Satu Pemilik per Jadwal)'
+                    : '2. Recurring Weekly Errands (Single-Owner Enforced)'}
+                </strong>
+              </div>
+              <div className="civic-card" style={{ padding: 10 }}>
+                <strong>
+                  {lang === 'id'
+                    ? '3. Perbaikan Utama Hasil Uji Lapangan & Regression QA'
+                    : '3. Top Field-Trial Usability Fix & Regression QA'}
+                </strong>
+              </div>
             </div>
-            <button type="button" className="ref-cta-btn" onClick={() => setShowPhase2Sheet(false)}>Mengerti</button>
+            <button type="button" className="ref-cta-btn" onClick={() => setShowPhase2Sheet(false)}>
+              {lang === 'id' ? 'Mengerti' : 'Got It'}
+            </button>
           </div>
         </div>
       )}

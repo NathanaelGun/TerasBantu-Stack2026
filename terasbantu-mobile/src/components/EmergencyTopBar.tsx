@@ -12,7 +12,11 @@ export const EmergencyTopBar: React.FC<EmergencyTopBarProps> = ({ lang }) => {
 
   return (
     <>
-      <div className="ref-emergency-top" role="region" aria-label="Darurat 112">
+      <div
+        className="ref-emergency-top"
+        role="region"
+        aria-label={lang === 'id' ? 'Darurat 112' : 'Emergency 112'}
+      >
         <div className="ref-emergency-left">
           <Phone size={14} color="#C2272D" strokeWidth={2.4} style={{ flexShrink: 0 }} />
           <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -81,7 +85,7 @@ export const EmergencyTopBar: React.FC<EmergencyTopBarProps> = ({ lang }) => {
               </div>
               <button
                 type="button"
-                aria-label="Tutup"
+                aria-label={lang === 'id' ? 'Tutup' : 'Close'}
                 onClick={() => setOpen(false)}
                 style={{
                   border: 'none',

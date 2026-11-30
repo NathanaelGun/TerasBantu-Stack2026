@@ -39,12 +39,12 @@ interface DemoSidePanelProps {
   onShowAuthScreen: () => void;
 }
 
-const AUTH_PREVIEW_STEPS: Array<{ step: AuthScreenStep; label: string }> = [
-  { step: 'splash', label: '1A Splash' },
-  { step: 'login', label: '1B Login' },
-  { step: 'signup', label: '1C Daftar' },
-  { step: 'role', label: '1D Role' },
-  { step: 'verify', label: '1E Verifikasi' },
+const AUTH_PREVIEW_STEPS: Array<{ step: AuthScreenStep; labelId: string; labelEn: string }> = [
+  { step: 'splash', labelId: '1A Splash', labelEn: '1A Splash' },
+  { step: 'login', labelId: '1B Masuk', labelEn: '1B Login' },
+  { step: 'signup', labelId: '1C Daftar', labelEn: '1C Sign Up' },
+  { step: 'role', labelId: '1D Peran', labelEn: '1D Role' },
+  { step: 'verify', labelId: '1E Verifikasi', labelEn: '1E Verify' },
 ];
 
 export const DemoSidePanel: React.FC<DemoSidePanelProps> = ({
@@ -245,7 +245,7 @@ export const DemoSidePanel: React.FC<DemoSidePanelProps> = ({
                     cursor: 'pointer',
                   }}
                 >
-                  {item.label}
+                  {lang === 'id' ? item.labelId : item.labelEn}
                 </button>
               );
             })}
