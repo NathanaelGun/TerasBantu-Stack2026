@@ -9,6 +9,7 @@ import {
   LogOut,
   RotateCcw,
   ShieldCheck,
+  Smartphone,
   Sparkles,
   Zap,
 } from 'lucide-react';
@@ -17,14 +18,18 @@ import type { AppLanguage, DemoDatabase, Profile } from '../core/types';
 import type { AuthScreenStep } from './AuthFlow';
 import { BrandMark } from './BrandMark';
 
+export type ViewportPreset = '360x800' | '360x740' | '390x844';
+
 interface DemoSidePanelProps {
   db: DemoDatabase;
   lang: AppLanguage;
   currentProfile: Profile | null;
   authStep: AuthScreenStep;
+  viewportPreset: ViewportPreset;
   flagSecureActive: boolean;
   lastScenarioLog: string | null;
   onToggleLang: (lang: AppLanguage) => void;
+  onChangeViewport: (preset: ViewportPreset) => void;
   onSelectPersona: (profileId: string) => void;
   onFillCredentials: (email: string, password: string) => void;
   onJumpAuthScreen: (step: AuthScreenStep) => void;
@@ -47,9 +52,11 @@ export const DemoSidePanel: React.FC<DemoSidePanelProps> = ({
   lang,
   currentProfile,
   authStep,
+  viewportPreset,
   flagSecureActive,
   lastScenarioLog,
   onToggleLang,
+  onChangeViewport,
   onSelectPersona,
   onFillCredentials,
   onJumpAuthScreen,
@@ -157,6 +164,50 @@ export const DemoSidePanel: React.FC<DemoSidePanelProps> = ({
           gap: 13,
         }}
       >
+        {/* Viewport Size Switcher (Android 360x800, 360x740, 390x844) */}
+        <div>
+          <div
+            style={{
+              fontSize: 11.5,
+              fontWeight: 700,
+              textTransform: 'uppercase',
+              letterSpacing: '0.04em',
+              color: '#4B5E57',
+              marginBottom: 7,
+              display: 'flex',
+              alignItems: 'center',
+              gap: 5,
+            }}
+          >
+            <Smartphone size={13} color="#116D43" />
+            {lang === 'id' ? 'Ukuran Layar Ponsel (dp)' : 'Mobile Viewport Preset (dp)'}
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5 }}>
+            {(['360x800', '360x740', '390x844'] as ViewportPreset[]).map((preset) => {
+              const active = viewportPreset === preset;
+              return (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() => onChangeViewport(preset)}
+                  style={{
+                    border: `1px solid ${active ? '#0F5C43' : '#D9E3DD'}`,
+                    background: active ? '#0F5C43' : '#FFFFFF',
+                    color: active ? '#FFFFFF' : '#26332D',
+                    borderRadius: 10,
+                    padding: '5px 6px',
+                    fontSize: 11.5,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {preset}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
         {/* Quick Preview 1A - 1E Auth Screens */}
         <div>
           <div

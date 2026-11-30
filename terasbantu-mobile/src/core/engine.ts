@@ -309,13 +309,27 @@ function buildZeroPiiAlert(
   }
 }
 
-function computeWindowAndEscalation(timeWindow: TimeWindowType, nowMs: number) {
+function computeWindowAndEscalation(
+  timeWindow: TimeWindowType,
+  nowMs: number,
+  customWindowStartAt?: string | null
+) {
   const nowDate = new Date(nowMs);
   if (timeWindow === 'asap') {
     return {
       window_start_at: null,
       escalate_at: new Date(nowMs + 15 * 60_000).toISOString(),
     };
+  }
+  if (timeWindow === 'scheduled' && customWindowStartAt) {
+    const parsedMs = new Date(customWindowStartAt).getTime();
+    if (!Number.isNaN(parsedMs)) {
+      const escalateMs = Math.max(nowMs + 15 * 60_000, parsedMs - 30 * 60_000);
+      return {
+        window_start_at: new Date(parsedMs).toISOString(),
+        escalate_at: new Date(escalateMs).toISOString(),
+      };
+    }
   }
   if (timeWindow === 'today_10_12') {
     const startMs = nowMs + 60 * 60_000;
@@ -345,6 +359,7 @@ export function rpcCreateTask(
     residentId: string;
     errandType: ErrandType;
     timeWindow: TimeWindowType;
+    windowStartAt?: string | null;
     note?: string | null;
     lang: AppLanguage;
   }
@@ -401,7 +416,11 @@ export function rpcCreateTask(
 
   const nowMs = getEffectiveNowMs(db);
   const nowIso = new Date(nowMs).toISOString();
-  const { window_start_at, escalate_at } = computeWindowAndEscalation(params.timeWindow, nowMs);
+  const { window_start_at, escalate_at } = computeWindowAndEscalation(
+    params.timeWindow,
+    nowMs,
+    params.windowStartAt
+  );
   const cashCap = getRtCashCap(db, resident.rt_number, resident.rw_number);
 
   const newTask: Task = {

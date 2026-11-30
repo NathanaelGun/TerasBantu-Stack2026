@@ -8,7 +8,6 @@ import {
   EyeOff,
   Handshake,
   Info,
-  KeyRound,
   Lock,
   Mail,
   ShieldCheck,
@@ -1092,32 +1091,6 @@ export const AuthFlow: React.FC<AuthFlowProps> = ({
             }}
           >
             {lang === 'id' ? 'Daftar' : 'Sign Up'}
-          </button>
-        </div>
-
-        {/* Discreet helper pill to view/fill temporary database accounts right inside the phone */}
-        <div style={{ marginTop: 'auto', paddingTop: 14, textAlign: 'center' }}>
-          <button
-            type="button"
-            onClick={() => setShowAccountsSheet(true)}
-            style={{
-              border: '1px solid #C6E5D4',
-              background: '#F2FAF5',
-              color: '#116D43',
-              borderRadius: 99,
-              padding: '6px 13px',
-              fontSize: 11.5,
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              cursor: 'pointer',
-            }}
-          >
-            <KeyRound size={13} />
-            {lang === 'id'
-              ? `Akun Database Sementara (${profiles.length} peran)`
-              : `Temp Auth Database (${profiles.length} accounts)`}
           </button>
         </div>
       </div>

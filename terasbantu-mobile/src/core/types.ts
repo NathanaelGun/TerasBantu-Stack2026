@@ -8,7 +8,8 @@ export type TimeWindowType =
   | 'asap'
   | 'today_10_12'
   | 'tomorrow_morning'
-  | 'tomorrow_afternoon';
+  | 'tomorrow_afternoon'
+  | 'scheduled';
 
 export type TaskStatus =
   | 'open'

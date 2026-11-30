@@ -50,6 +50,7 @@ export function speakReadBack(
         utterance.voice = preferredVoice;
       }
 
+      const startedAt = Date.now();
       let finished = false;
       const done = () => {
         if (!finished) {
@@ -62,13 +63,19 @@ export function speakReadBack(
         }
       };
 
+      const estimatedMs = Math.max(2600, Math.min(8500, text.length * 65));
       utterance.onend = done;
-      utterance.onerror = done;
+      utterance.onerror = () => {
+        // If browser audio is muted/blocked immediately, keep timed visual waveform feedback alive
+        if (Date.now() - startedAt < 250) {
+          return;
+        }
+        done();
+      };
 
       window.speechSynthesis.speak(utterance);
 
-      // Safety fallback in case browser blocks autoplay audio or omits onend
-      const estimatedMs = Math.max(2600, Math.min(8500, text.length * 65));
+      // Safety fallback so speaking state always completes deterministically
       fallbackTimer = window.setTimeout(done, estimatedMs);
       return;
     } catch {
@@ -85,6 +92,9 @@ export function speakReadBack(
 
 export function triggerHaptic(pattern: number | number[] = 12): void {
   if (typeof navigator !== 'undefined' && 'vibrate' in navigator) {
+    const userAct = (navigator as Navigator & { userActivation?: { isActive?: boolean } })
+      .userActivation;
+    if (userAct && userAct.isActive === false) return;
     try {
       navigator.vibrate(pattern);
     } catch {

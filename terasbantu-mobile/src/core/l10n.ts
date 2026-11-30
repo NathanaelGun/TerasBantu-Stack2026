@@ -32,32 +32,32 @@ export const ERRAND_COPY: Record<
   }
 > = {
   groceries: {
-    label: { id: 'Belanja harian', en: 'Groceries' },
-    subtitle: { id: 'Pasar, warung, kebutuhan rumah', en: 'Market, local shop, daily goods' },
-    speech: { id: 'Belanja harian', en: 'Groceries' },
-    color: '#0F5C43',
-    softBg: '#E6F4EE',
+    label: { id: 'Belanja Harian', en: 'Daily Groceries' },
+    subtitle: { id: 'Warung & sembako', en: 'Market & daily goods' },
+    speech: { id: 'Belanja harian di warung atau pasar', en: 'Daily groceries' },
+    color: '#DF582B',
+    softBg: '#FDECE6',
   },
   pharmacy: {
-    label: { id: 'Ambil obat apotek', en: 'Pharmacy pickup' },
-    subtitle: { id: 'Dengan resep & surat kuasa', en: 'With prescription & auth note' },
-    speech: { id: 'Ambil obat di apotek', en: 'Pharmacy pickup' },
-    color: '#0E7490',
-    softBg: '#E0F2FE',
+    label: { id: 'Tebus Obat', en: 'Pharmacy Pickup' },
+    subtitle: { id: 'Resep resmi · Privasi', en: 'Prescription · Private' },
+    speech: { id: 'Tebus obat di apotek dengan resep resmi', en: 'Pharmacy pickup with prescription' },
+    color: '#3258E8',
+    softBg: '#E9EEFD',
   },
   small_errand: {
-    label: { id: 'Urusan ringan', en: 'Small errand' },
-    subtitle: { id: 'Tagihan, pos, laundry, cetak', en: 'Bills, post, laundry, printing' },
-    speech: { id: 'Urusan ringan', en: 'Small errand' },
-    color: '#B45309',
-    softBg: '#FEF3C7',
+    label: { id: 'Urus Dokumen', en: 'Documents & Bills' },
+    subtitle: { id: 'Fotokopi & loket', en: 'Copies & counters' },
+    speech: { id: 'Urus dokumen, fotokopi, atau loket', en: 'Documents, copies, or counters' },
+    color: '#D17300',
+    softBg: '#FEF0DC',
   },
   other: {
-    label: { id: 'Lainnya', en: 'Other' },
-    subtitle: { id: 'Bantuan ringan sekitar rumah', en: 'Light help around the home' },
-    speech: { id: 'Bantuan lainnya', en: 'Other light errand' },
-    color: '#4338CA',
-    softBg: '#EEF2FF',
+    label: { id: 'Titip Lainnya', en: 'Other Errands' },
+    subtitle: { id: 'Pos, pulsa, binatu', en: 'Post, top-up, laundry' },
+    speech: { id: 'Titip bantuan lainnya seperti pos, pulsa, atau binatu', en: 'Other errands like post or laundry' },
+    color: '#0B706B',
+    softBg: '#E3F3F2',
   },
 };
 
@@ -65,31 +65,74 @@ export const TIME_WINDOW_COPY: Record<
   TimeWindowType,
   {
     label: Record<AppLanguage, string>;
+    sublabel: Record<AppLanguage, string>;
     speech: Record<AppLanguage, string>;
     escalateHint: Record<AppLanguage, string>;
   }
 > = {
   asap: {
-    label: { id: 'Secepatnya', en: 'As soon as possible' },
-    speech: { id: 'secepatnya', en: 'as soon as possible' },
+    label: { id: 'Segera', en: 'Right Away' },
+    sublabel: { id: 'Maks 15 mnt', en: 'Max 15 min' },
+    speech: { id: 'segera, maksimal lima belas menit', en: 'right away, within 15 minutes' },
     escalateHint: { id: 'Eskalasi RT bila >15 mnt', en: 'Escalates to RT after 15m' },
   },
   today_10_12: {
-    label: { id: 'Hari ini 10–12', en: 'Today 10–12' },
-    speech: { id: 'hari ini pukul sepuluh sampai dua belas', en: 'today from ten to twelve' },
+    label: { id: 'Pagi Ini', en: 'This Morning' },
+    sublabel: { id: '08:00–11:00', en: '08:00–11:00' },
+    speech: { id: 'pagi ini pukul delapan sampai sebelas', en: 'this morning from 8 to 11' },
     escalateHint: { id: 'Eskalasi 30 mnt sebelum jam mulai', en: 'Escalates 30m before window' },
   },
   tomorrow_morning: {
-    label: { id: 'Besok pagi', en: 'Tomorrow morning' },
-    speech: { id: 'besok pagi', en: 'tomorrow morning' },
+    label: { id: 'Besok Pagi', en: 'Tomorrow AM' },
+    sublabel: { id: '08:00–11:00', en: '08:00–11:00' },
+    speech: { id: 'besok pagi pukul delapan sampai sebelas', en: 'tomorrow morning' },
     escalateHint: { id: 'Eskalasi 07.30 WIB bila belum diambil', en: 'Escalates 07:30 WIB if open' },
   },
   tomorrow_afternoon: {
-    label: { id: 'Besok sore', en: 'Tomorrow afternoon' },
-    speech: { id: 'besok sore', en: 'tomorrow afternoon' },
-    escalateHint: { id: 'Eskalasi 14.30 WIB bila belum diambil', en: 'Escalates 14:30 WIB if open' },
+    label: { id: 'Sore Ini', en: 'This Afternoon' },
+    sublabel: { id: '15:30–17:30', en: '15:30–17:30' },
+    speech: { id: 'sore ini pukul setengah empat sampai setengah enam', en: 'this afternoon from 3:30 to 5:30' },
+    escalateHint: { id: 'Eskalasi 30 mnt sebelum jam mulai', en: 'Escalates 30m before window' },
+  },
+  scheduled: {
+    label: { id: 'Jadwal Lain', en: 'Custom Time' },
+    sublabel: { id: 'Pilih jam', en: 'Pick time' },
+    speech: { id: 'sesuai jadwal yang dipilih', en: 'at the scheduled time' },
+    escalateHint: { id: 'Eskalasi 30 mnt sebelum jam mulai', en: 'Escalates 30m before window' },
   },
 };
+
+export function formatScheduledDateTime(isoDate: string | null, lang: AppLanguage): string {
+  if (!isoDate) {
+    return lang === 'id' ? 'Jadwalkan lain waktu' : 'Schedule for later';
+  }
+  const d = new Date(isoDate);
+  if (Number.isNaN(d.getTime())) {
+    return lang === 'id' ? 'Jadwal pilihan' : 'Scheduled';
+  }
+  const datePart = d.toLocaleDateString(lang === 'id' ? 'id-ID' : 'en-US', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  });
+  const timePart = d.toLocaleTimeString(lang === 'id' ? 'id-ID' : 'en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  });
+  return lang === 'id' ? `${datePart}, ${timePart} WIB` : `${datePart}, ${timePart}`;
+}
+
+export function formatTaskTimeLabel(
+  timeWindow: TimeWindowType,
+  windowStartAt: string | null,
+  lang: AppLanguage
+): string {
+  if (timeWindow === 'scheduled' && windowStartAt) {
+    return formatScheduledDateTime(windowStartAt, lang);
+  }
+  return TIME_WINDOW_COPY[timeWindow].label[lang];
+}
 
 export const STATUS_COPY: Record<
   TaskStatus,

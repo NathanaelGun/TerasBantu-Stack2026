@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Battery, Signal, Wifi } from 'lucide-react';
 import { AuthFlow, type AuthScreenStep } from './components/AuthFlow';
-import { DemoSidePanel } from './components/DemoSidePanel';
+import { DemoSidePanel, type ViewportPreset } from './components/DemoSidePanel';
 import { PushBanner } from './components/PushBanner';
 import { RoleSwitcherSheet } from './components/RoleSwitcherSheet';
 import {
@@ -62,17 +62,34 @@ function loadInitialDb(): DemoDatabase {
   return createInitialSeedDatabase();
 }
 
+function getInitialDemoProfileId(): string | null {
+  try {
+    const param = new URLSearchParams(window.location.search).get('demo')?.toLowerCase();
+    if (param === 'sari') return DEMO_IDS.residentSari;
+    if (param === 'andi') return DEMO_IDS.caregiverAndi;
+    if (param === 'rina') return DEMO_IDS.volunteerRina;
+    if (param === 'budi') return DEMO_IDS.volunteerBudi;
+    if (param === 'hendra') return DEMO_IDS.rtOfficer;
+  } catch {
+    // ignore URL parsing issues
+  }
+  return null;
+}
+
 export const App: React.FC = () => {
   const [db, setDb] = useState<DemoDatabase>(() => loadInitialDb());
   const [lang, setLang] = useState<AppLanguage>('id');
 
-  // Start on 1A Splash Screen -> transitions smoothly to 1B Login
-  const [currentProfileId, setCurrentProfileId] = useState<string | null>(null);
+  // Start on 1A Splash Screen -> transitions smoothly to 1B Login (or optional ?demo=sari direct preview)
+  const [currentProfileId, setCurrentProfileId] = useState<string | null>(() =>
+    getInitialDemoProfileId()
+  );
   const [authStep, setAuthStep] = useState<AuthScreenStep>('splash');
   const [pendingProfileId, setPendingProfileId] = useState<string | null>(null);
   const [prefillCreds, setPrefillCreds] = useState<{ email?: string; password?: string }>({});
 
   const [showRoleDrawer, setShowRoleDrawer] = useState(false);
+  const [viewportPreset, setViewportPreset] = useState<ViewportPreset>('360x800');
   const [flagSecureActive, setFlagSecureActive] = useState(false);
   const [activeAlert, setActiveAlert] = useState<PushAlert | null>(null);
   const [lastScenarioLog, setLastScenarioLog] = useState<string | null>(null);
@@ -244,6 +261,7 @@ export const App: React.FC = () => {
     residentId: string;
     errandType: ErrandType;
     timeWindow: TimeWindowType;
+    windowStartAt?: string | null;
     note?: string | null;
   }): Task | null => {
     if (!currentProfile) return null;
@@ -252,6 +270,7 @@ export const App: React.FC = () => {
       residentId: params.residentId,
       errandType: params.errandType,
       timeWindow: params.timeWindow,
+      windowStartAt: params.windowStartAt,
       note: params.note,
       lang,
     });
@@ -471,9 +490,6 @@ export const App: React.FC = () => {
     );
   };
 
-  const isRequesterScreen =
-    currentProfile && (currentProfile.role === 'resident' || currentProfile.role === 'caregiver');
-
   const isLightAuthBar =
     !currentProfile &&
     (authStep === 'login' || authStep === 'signup' || authStep === 'role' || authStep === 'verify');
@@ -487,17 +503,21 @@ export const App: React.FC = () => {
   return (
     <main className="workspace-stage">
       {/* Interactive Mobile Frame */}
-      <div className="phone-bezel">
+      <div className={`phone-bezel phone-bezel--${viewportPreset}`}>
         <div className="phone-screen">
           {/* System Status Bar */}
           <div
             className={`android-status-bar android-status-bar--${statusBarVariant}`}
             style={
-              !currentProfile && authStep === 'splash'
-                ? { background: '#1A8D58', color: '#FFFFFF' }
-                : isLightAuthBar
-                  ? { background: '#D4F2E1', color: '#14221D' }
-                  : undefined
+              flagSecureActive
+                ? { background: '#14221D', color: '#E6F4EE' }
+                : currentProfile
+                  ? { background: '#FDEAEA', color: '#16231E' }
+                  : authStep === 'splash'
+                    ? { background: '#1A8D58', color: '#FFFFFF' }
+                    : isLightAuthBar
+                      ? { background: '#D4F2E1', color: '#14221D' }
+                      : undefined
             }
           >
             <span>9:41</span>
@@ -626,15 +646,11 @@ export const App: React.FC = () => {
 
           {/* System Navigation Pill */}
           <div
-            className={`android-nav-bar ${
-              isRequesterScreen ? 'android-nav-bar--crimson' : ''
-            }`}
+            className="android-nav-bar"
             style={
               !currentProfile && authStep === 'splash'
                 ? { background: '#0C5C38' }
-                : isLightAuthBar
-                  ? { background: '#FFFFFF' }
-                  : undefined
+                : { background: '#FFFFFF' }
             }
           >
             <div
@@ -655,9 +671,11 @@ export const App: React.FC = () => {
         lang={lang}
         currentProfile={currentProfile}
         authStep={authStep}
+        viewportPreset={viewportPreset}
         flagSecureActive={flagSecureActive}
         lastScenarioLog={lastScenarioLog}
         onToggleLang={setLang}
+        onChangeViewport={setViewportPreset}
         onSelectPersona={handleSelectPersonaDirect}
         onFillCredentials={handleFillCredentials}
         onJumpAuthScreen={handleJumpAuthScreen}

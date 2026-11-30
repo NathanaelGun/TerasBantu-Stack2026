@@ -210,4 +210,26 @@ describe('TerasBantu Three Invariants & T01-T10 Guardrails', () => {
     expect(loginNew.ok).toBe(true);
     expect(loginNew.data?.full_name).toBe('Pak Slamet');
   });
+
+  it('SENIOR_SCHEDULED_WINDOW: computes escalate_at 30m before custom scheduled date/time', () => {
+    const db = createInitialSeedDatabase();
+    const futureMs = Date.now() + 4 * 60 * 60_000; // +4 hours
+    const futureIso = new Date(futureMs).toISOString();
+    const res = rpcCreateTask(db, {
+      callerId: DEMO_IDS.residentSari,
+      residentId: DEMO_IDS.residentSari,
+      errandType: 'groceries',
+      timeWindow: 'scheduled',
+      windowStartAt: futureIso,
+      lang: 'id',
+    });
+    expect(res.result.ok).toBe(true);
+    expect(res.result.data?.window_start_at).toBe(futureIso);
+    const diffMin = Math.round(
+      (new Date(res.result.data!.window_start_at!).getTime() -
+        new Date(res.result.data!.escalate_at).getTime()) /
+        60_000
+    );
+    expect(diffMin).toBe(30);
+  });
 });

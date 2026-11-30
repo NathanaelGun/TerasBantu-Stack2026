@@ -3,9 +3,10 @@ import {
   AlertTriangle,
   BadgeCheck,
   Banknote,
+  Bell,
   CalendarClock,
   CheckCircle2,
-  ChevronDown,
+  ChevronRight,
   Clock,
   FileSpreadsheet,
   HandHeart,
@@ -19,8 +20,8 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { BrandMark } from '../components/BrandMark';
-import { ErrandIcon } from '../components/ErrandIcon';
+import { CategoryGlyph } from '../components/CategoryGlyph';
+import { EmergencyTopBar } from '../components/EmergencyTopBar';
 import {
   getEffectiveNowMs,
   getProfile,
@@ -34,8 +35,8 @@ import {
   EVENT_COPY,
   formatIdr,
   formatRelativeMinutes,
-  TIME_WINDOW_COPY,
-  UI_TEXT,
+  formatShortIdr,
+  formatTaskTimeLabel,
 } from '../core/l10n';
 import { triggerHaptic } from '../core/tts';
 import type {
@@ -71,6 +72,7 @@ interface RtOfficerScreenProps {
     residentId: string;
     errandType: ErrandType;
     timeWindow: TimeWindowType;
+    windowStartAt?: string | null;
     note?: string | null;
   }) => Task | null;
   onConfirmTask: (taskId: string) => void;
@@ -108,7 +110,10 @@ export const RtOfficerScreen: React.FC<RtOfficerScreenProps> = ({
   const [cashReceived, setCashReceived] = useState('50000');
   const [changeReturned, setChangeReturned] = useState('5000');
   const [deliverError, setDeliverError] = useState<string | null>(null);
-  const [showPhase2Note, setShowPhase2Note] = useState(false);
+
+  const [showCaregiverSheet, setShowCaregiverSheet] = useState(false);
+  const [showAuditSheet, setShowAuditSheet] = useState(false);
+  const [showPhase2Sheet, setShowPhase2Sheet] = useState(false);
 
   const rtTasks = useMemo(() => queryVisibleTasks(db, caller.id), [db, caller.id]);
   const escalatedTasks = useMemo(
@@ -148,6 +153,7 @@ export const RtOfficerScreen: React.FC<RtOfficerScreenProps> = ({
 
   const rtCashCap = getRtCashCap(db, caller.rt_number, caller.rw_number);
   const nowMs = getEffectiveNowMs(db);
+  const linkedCount = rtResidents.filter((r) => r.caregiver_id !== null).length;
 
   const handleDirectDeliverSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -163,119 +169,99 @@ export const RtOfficerScreen: React.FC<RtOfficerScreenProps> = ({
       setDeliverError(err);
       return;
     }
-    triggerHaptic(20);
+    triggerHaptic(18);
     setDirectDeliverTask(null);
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
-      <div className="civic-header civic-header--flat">
-        <div className="civic-top-row" style={{ marginBottom: 10 }}>
-          <button
-            type="button"
-            className="brand-pill"
-            onClick={onOpenRoleDrawer}
-            style={{ cursor: 'pointer' }}
-          >
-            <BrandMark size={22} />
-            <span>TerasBantu</span>
-            <ChevronDown size={14} />
-          </button>
-          <div className="lang-switch">
-            <button
-              type="button"
-              className={lang === 'id' ? 'active' : ''}
-              onClick={() => onToggleLang('id')}
-            >
-              ID
-            </button>
-            <button
-              type="button"
-              className={lang === 'en' ? 'active' : ''}
-              onClick={() => onToggleLang('en')}
-            >
-              EN
-            </button>
-          </div>
-        </div>
+    <div className="ref-screen">
+      {/* Top Emergency 112 Blush Strip */}
+      <EmergencyTopBar lang={lang} />
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
-          <div>
-            <h1 className="hero-greeting" style={{ fontSize: 21 }}>
-              {UI_TEXT.rtTitle[lang]}
-            </h1>
-            <div style={{ fontSize: 12.5, color: 'rgba(255,255,255,0.85)', marginTop: 2 }}>
-              {caller.full_name} · {lang === 'id' ? 'Hanya pengecualian' : 'Exceptions only'}
+      {/* Deep Forest Emerald Curved Hero */}
+      <header className="ref-hero ref-hero--compact">
+        <span className="ref-hero-orb-1" aria-hidden="true" />
+        <span className="ref-hero-orb-2" aria-hidden="true" />
+
+        <div className="ref-hero-top">
+          <button type="button" className="ref-rt-pill" onClick={onOpenRoleDrawer}>
+            <span>
+              RT {caller.rt_number} · RW {caller.rw_number} Sukajadi
+            </span>
+          </button>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <span
+              className="pill"
+              style={{
+                background: exceptionCount > 0 ? '#DF582B' : '#E4F4EC',
+                color: exceptionCount > 0 ? '#FFFFFF' : '#135B41',
+                fontSize: 11,
+                padding: '4px 9px',
+              }}
+            >
+              {exceptionCount > 0
+                ? lang === 'id'
+                  ? `${exceptionCount} Tindakan`
+                  : `${exceptionCount} Action`
+                : lang === 'id'
+                  ? 'Aman'
+                  : 'Clear'}
+            </span>
+            <div className="senior-lang-toggle" role="group" aria-label="Language">
+              <button
+                type="button"
+                className={lang === 'id' ? 'active' : ''}
+                onClick={() => onToggleLang('id')}
+              >
+                ID
+              </button>
+              <button
+                type="button"
+                className={lang === 'en' ? 'active' : ''}
+                onClick={() => onToggleLang('en')}
+              >
+                EN
+              </button>
             </div>
           </div>
+        </div>
 
-          <span
-            className={`pill ${exceptionCount > 0 ? 'pill--orange' : 'pill--emerald'}`}
-            style={{
-              background: exceptionCount > 0 ? '#FFEDD5' : '#E6F4EE',
-              padding: '6px 11px',
-              fontSize: 12,
-            }}
-          >
-            {exceptionCount > 0
+        <h1 className="ref-hero-title">
+          {lang === 'id' ? `Halo, ${caller.full_name}` : `Hello, ${caller.full_name}`}
+        </h1>
+        <p className="ref-hero-sub">
+          {tab === 'exceptions'
+            ? lang === 'id'
+              ? 'Pantauan RT 07 · Hanya menampilkan permintaan yang perlu tindakan.'
+              : 'RT 07 Oversight · Showing only exceptions needing action.'
+            : tab === 'manage'
               ? lang === 'id'
-                ? `${exceptionCount} perlu tindakan`
-                : `${exceptionCount} needs action`
+                ? 'Verifikasi relawan tatap muka, batas tunai & tautan keluarga.'
+                : 'In-person volunteer verification, cash cap & caregiver links.'
               : lang === 'id'
-                ? 'Semua terkendali'
-                : 'All clear'}
-          </span>
-        </div>
+                ? 'Ajukan bantuan mewakili warga lansia tanpa ponsel.'
+                : 'Submit requests for older residents without smartphones.'}
+        </p>
+      </header>
 
-        <div className="segmented" role="tablist">
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'exceptions'}
-            className={tab === 'exceptions' ? 'active' : ''}
-            onClick={() => setTab('exceptions')}
-          >
-            <span>{lang === 'id' ? 'Perlu Tindakan' : 'Exceptions'}</span>
-            {exceptionCount > 0 && (
-              <span
-                style={{
-                  background: tab === 'exceptions' ? '#C2410C' : '#FFEDD5',
-                  color: tab === 'exceptions' ? '#FFFFFF' : '#C2410C',
-                  padding: '1px 6px',
-                  borderRadius: 99,
-                  fontSize: 11,
-                }}
-              >
-                {exceptionCount}
-              </span>
-            )}
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'manage'}
-            className={tab === 'manage' ? 'active' : ''}
-            onClick={() => setTab('manage')}
-          >
-            <Users size={14} />
-            <span>{lang === 'id' ? 'Kelola Warga' : 'Governance'}</span>
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === 'assist'}
-            className={tab === 'assist' ? 'active' : ''}
-            onClick={() => setTab('assist')}
-          >
-            <PlusCircle size={14} />
-            <span>{lang === 'id' ? 'Bantu' : 'Assist'}</span>
-          </button>
-        </div>
-      </div>
-
-      {/* TAB 3: RT-ASSISTED SUBMISSION (Reuses Screen A cleanly!) */}
+      {/* TAB 3: RT-ASSISTED SUBMISSION */}
       {tab === 'assist' ? (
-        <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+        <div
+          style={{
+            position: 'relative',
+            zIndex: 2,
+            flex: 1,
+            minHeight: 0,
+            marginTop: -18,
+            background: '#FFFFFF',
+            borderTopLeftRadius: 26,
+            borderTopRightRadius: 26,
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+          }}
+        >
           <RequesterScreen
             db={db}
             caller={caller}
@@ -291,69 +277,49 @@ export const RtOfficerScreen: React.FC<RtOfficerScreenProps> = ({
           />
         </div>
       ) : (
-        <div className="phone-scroll">
-          <div className="page-body">
-            {/* TAB 1: EXCEPTIONS QUEUE ("Perlu Tindakan") */}
-            {tab === 'exceptions' && (
-              <>
-                {/* Tasks RT Officer chose to handle directly */}
-                {rtDirectClaimedTasks.length > 0 && (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div className="section-label" style={{ marginBottom: 0 }}>
-                      <span>
-                        {lang === 'id'
-                          ? 'Sedang Saya Tangani Langsung'
-                          : 'Handling Directly Now'}
+        <div className="ref-sheet">
+          {/* =====================================================
+              TAB 1: PERLU TINDAKAN (Exceptions Only — 0px Scroll)
+              ===================================================== */}
+          {tab === 'exceptions' && (
+            <>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 9, flex: 1, minHeight: 0, overflowY: 'auto' }}>
+                {rtDirectClaimedTasks.map((task) => {
+                  const resident = queryResidentPrivate(db, caller.id, task.resident_id);
+                  return (
+                    <div key={task.id} className="civic-card civic-card--active" style={{ padding: '10px 12px' }}>
+                      <span className="pill pill--emerald" style={{ marginBottom: 6 }}>
+                        {lang === 'id' ? 'Anda tangani langsung' : 'Handling directly'}
                       </span>
-                      <span className="pill pill--emerald">{rtDirectClaimedTasks.length}</span>
+                      <div style={{ fontSize: 14.5, fontWeight: 700 }}>
+                        {ERRAND_COPY[task.errand_type].label[lang]} · {resident?.full_name}
+                      </div>
+                      <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                        {resident && (
+                          <a
+                            href={`tel:${resident.phone.replace(/[^0-9+]/g, '')}`}
+                            className="senior-tts-btn"
+                            style={{ flex: 1, minHeight: 38, fontSize: 13, textDecoration: 'none' }}
+                          >
+                            <Phone size={14} /> {lang === 'id' ? 'Telepon' : 'Call'}
+                          </a>
+                        )}
+                        <button
+                          type="button"
+                          className="ref-cta-btn"
+                          style={{ flex: 1.4, minHeight: 38, fontSize: 13 }}
+                          onClick={() => {
+                            setDirectDeliverTask(task);
+                            setDeliverError(null);
+                          }}
+                        >
+                          <CheckCircle2 size={15} /> {lang === 'id' ? 'Tandai Diantar' : 'Delivered'}
+                        </button>
+                      </div>
                     </div>
-                    {rtDirectClaimedTasks.map((task) => {
-                      const resident = queryResidentPrivate(db, caller.id, task.resident_id);
-                      return (
-                        <div key={task.id} className="card" style={{ border: '1.5px solid #0F5C43' }}>
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                            <ErrandIcon type={task.errand_type} size={20} circleSize={42} />
-                            <div style={{ flex: 1 }}>
-                              <div style={{ fontSize: 15, fontWeight: 700 }}>
-                                {ERRAND_COPY[task.errand_type].label[lang]} ·{' '}
-                                {resident?.full_name}
-                              </div>
-                              <div style={{ fontSize: 12.5, color: '#4B5E57' }}>
-                                {resident?.address}
-                              </div>
-                            </div>
-                          </div>
-                          <div style={{ display: 'flex', gap: 8, marginTop: 11 }}>
-                            {resident && (
-                              <a
-                                href={`tel:${resident.phone.replace(/[^0-9+]/g, '')}`}
-                                className="btn-secondary btn-compact"
-                                style={{ flex: 1, textDecoration: 'none' }}
-                              >
-                                <Phone size={15} />
-                                {lang === 'id' ? 'Telepon' : 'Call'}
-                              </a>
-                            )}
-                            <button
-                              type="button"
-                              className="btn-primary btn-compact"
-                              style={{ flex: 1.4 }}
-                              onClick={() => {
-                                setDirectDeliverTask(task);
-                                setDeliverError(null);
-                              }}
-                            >
-                              <CheckCircle2 size={16} />
-                              {lang === 'id' ? 'Tandai diantar' : 'Mark delivered'}
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
+                  );
+                })}
 
-                {/* Escalated Unclaimed Tasks */}
                 {escalatedTasks.map((task) => {
                   const resident = queryResidentPrivate(db, caller.id, task.resident_id);
                   const waitMin = Math.max(
@@ -361,642 +327,393 @@ export const RtOfficerScreen: React.FC<RtOfficerScreenProps> = ({
                     Math.round((nowMs - new Date(task.created_at).getTime()) / 60000)
                   );
                   return (
-                    <div key={task.id} className="exception-card">
-                      <div className="exception-accent-orange" />
-                      <div style={{ padding: 14 }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 8,
-                            marginBottom: 9,
-                          }}
-                        >
-                          <span className="pill pill--orange">
-                            <Clock size={12} />
-                            {lang === 'id'
-                              ? `Belum diambil ${waitMin} mnt`
-                              : `Unclaimed ${waitMin} min`}
-                          </span>
-                          <span style={{ fontSize: 11.5, color: '#7C8C86', fontWeight: 600 }}>
-                            {TIME_WINDOW_COPY[task.time_window].label[lang]}
-                          </span>
+                    <div
+                      key={task.id}
+                      className="civic-card"
+                      style={{ padding: '10px 12px', borderColor: '#F6C6B4', borderLeft: '4px solid #DF582B' }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
+                        <span className="pill" style={{ background: '#FDECE6', color: '#DF582B' }}>
+                          <Clock size={11} />
+                          {lang === 'id' ? `Belum diambil ${waitMin} mnt` : `Unclaimed ${waitMin}m`}
+                        </span>
+                        <span style={{ fontSize: 11.5, color: '#6B7872', fontWeight: 600 }}>
+                          {formatTaskTimeLabel(task.time_window, task.window_start_at, lang)}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div className={`ref-cat-badge ref-cat-badge--${task.errand_type}`} style={{ width: 36, height: 36 }}>
+                          <CategoryGlyph type={task.errand_type} size={18} />
                         </div>
-
-                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 11 }}>
-                          <ErrandIcon type={task.errand_type} size={21} circleSize={44} />
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: 15.5, fontWeight: 700, color: '#14221D' }}>
-                              {ERRAND_COPY[task.errand_type].label[lang]}
-                            </div>
-                            <div style={{ fontSize: 13.5, fontWeight: 600, color: '#14221D', marginTop: 2 }}>
-                              {resident?.full_name}
-                              {resident && !resident.has_smartphone && (
-                                <span
-                                  className="pill pill--gray"
-                                  style={{ marginLeft: 6, fontSize: 10.5 }}
-                                >
-                                  {lang === 'id' ? 'Tanpa ponsel' : 'No phone'}
-                                </span>
-                              )}
-                            </div>
-                            {resident && (
-                              <div
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  fontSize: 12,
-                                  color: '#4B5E57',
-                                  marginTop: 3,
-                                }}
-                              >
-                                <MapPin size={13} color="#0F5C43" />
-                                <span>{resident.address}</span>
-                              </div>
-                            )}
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: 14.5, fontWeight: 700, color: '#16231E' }}>
+                            {ERRAND_COPY[task.errand_type].label[lang]} ·{' '}
+                            {resident?.full_name.split(' ').slice(0, 2).join(' ')}
                           </div>
-                        </div>
-
-                        <div style={{ display: 'flex', gap: 8, marginTop: 13 }}>
-                          <button
-                            type="button"
-                            className="btn-primary btn-compact"
-                            style={{ flex: 1.25 }}
-                            onClick={() => {
-                              triggerHaptic(12);
-                              setAssignModalTask(task);
-                            }}
-                          >
-                            <UserCheck size={16} />
-                            {lang === 'id' ? 'Tugaskan relawan' : 'Assign volunteer'}
-                          </button>
-                          <button
-                            type="button"
-                            className="btn-secondary btn-compact"
-                            style={{ flex: 1 }}
-                            onClick={() => {
-                              triggerHaptic(16);
-                              onAssignOrHandle(task.id, caller.id);
-                            }}
-                          >
-                            <HandHeart size={16} />
-                            {lang === 'id' ? 'Saya tangani' : 'Handle directly'}
-                          </button>
+                          {resident && (
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 12, color: '#6B7872', marginTop: 1 }}>
+                              <MapPin size={12} color="#DF582B" style={{ flexShrink: 0 }} />
+                              <span style={{ whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                                {resident.address}
+                              </span>
+                            </div>
+                          )}
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
-
-                {/* 24h Unconfirmed or Disputed Review Cards */}
-                {reviewTasks.map((task) => {
-                  const resident = queryResidentPrivate(db, caller.id, task.resident_id);
-                  const volunteer = getProfile(db, task.assignee_id);
-                  const isDispute = Boolean(task.dispute_reason);
-                  return (
-                    <div key={task.id} className="exception-card">
-                      <div className="exception-accent-amber" />
-                      <div style={{ padding: 14 }}>
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            gap: 8,
-                            marginBottom: 9,
-                          }}
-                        >
-                          <span className="pill pill--amber">
-                            <AlertTriangle size={12} />
-                            {isDispute
-                              ? lang === 'id'
-                                ? 'Kendala dilaporkan warga'
-                                : 'Resident reported issue'
-                              : lang === 'id'
-                                ? 'Belum dikonfirmasi 24 jam'
-                                : 'Unconfirmed > 24 hours'}
-                          </span>
-                          <span style={{ fontSize: 11.5, color: '#7C8C86' }}>
-                            {task.delivered_at
-                              ? formatRelativeMinutes(task.delivered_at, nowMs, lang)
-                              : ''}
-                          </span>
-                        </div>
-
-                        <div style={{ display: 'flex', alignItems: 'flex-start', gap: 11 }}>
-                          <ErrandIcon type={task.errand_type} size={21} circleSize={44} />
-                          <div style={{ flex: 1 }}>
-                            <div style={{ fontSize: 15.5, fontWeight: 700, color: '#14221D' }}>
-                              {ERRAND_COPY[task.errand_type].label[lang]} · {resident?.full_name}
-                            </div>
-                            <div style={{ fontSize: 12.5, color: '#4B5E57', marginTop: 3 }}>
-                              {lang === 'id' ? 'Relawan: ' : 'Volunteer: '}
-                              <strong>{volunteer?.full_name ?? '-'}</strong>
-                              {task.cash_received_idr !== null
-                                ? ` · ${formatIdr(task.cash_received_idr)} (${lang === 'id' ? 'kembali' : 'chg'} ${formatIdr(task.change_returned_idr ?? 0)})`
-                                : ''}
-                            </div>
-                          </div>
-                        </div>
-
+                      <div style={{ display: 'flex', gap: 8, marginTop: 9 }}>
                         <button
                           type="button"
-                          className="btn-primary btn-compact"
-                          style={{ marginTop: 12, background: '#B45309', boxShadow: 'none' }}
-                          onClick={() => {
-                            triggerHaptic(12);
-                            setResolveModalTask(task);
-                            setResolutionNote(
-                              lang === 'id'
-                                ? 'Sudah ditelepon, barang dan kembalian diterima baik oleh warga.'
-                                : 'Confirmed via phone call; resident received items and change safely.'
-                            );
-                          }}
+                          className="ref-cta-btn"
+                          style={{ flex: 1.1, minHeight: 38, padding: '6px 10px', fontSize: 13 }}
+                          onClick={() => setAssignModalTask(task)}
                         >
-                          <Phone size={16} />
-                          {lang === 'id'
-                            ? 'Telepon & catat hasil'
-                            : 'Call & record outcome'}
+                          <UserCheck size={14} />
+                          <span>{lang === 'id' ? 'Tugaskan' : 'Assign'}</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="senior-tts-btn"
+                          style={{ flex: 1, minHeight: 38, padding: '6px 10px', fontSize: 13 }}
+                          onClick={() => onAssignOrHandle(task.id, caller.id)}
+                        >
+                          <HandHeart size={14} />
+                          <span>{lang === 'id' ? 'Saya tangani' : 'Handle'}</span>
                         </button>
                       </div>
                     </div>
                   );
                 })}
 
-                {exceptionCount === 0 && rtDirectClaimedTasks.length === 0 && (
-                  <div className="card" style={{ textAlign: 'center', padding: '24px 16px' }}>
-                    <CheckCircle2 size={32} color="#0F5C43" style={{ marginBottom: 8 }} />
-                    <div style={{ fontSize: 15.5, fontWeight: 700, color: '#14221D' }}>
-                      {lang === 'id'
-                        ? 'Tidak ada pengecualian di RT 07'
-                        : 'Zero open exceptions in RT 07'}
+                {reviewTasks.map((task) => {
+                  const resident = queryResidentPrivate(db, caller.id, task.resident_id);
+                  const volunteer = getProfile(db, task.assignee_id);
+                  return (
+                    <div
+                      key={task.id}
+                      className="civic-card"
+                      style={{ padding: '10px 12px', borderColor: '#F7D7A8', borderLeft: '4px solid #D17300' }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
+                        <span className="pill" style={{ background: '#FEF0DC', color: '#D17300' }}>
+                          <AlertTriangle size={11} />
+                          {task.dispute_reason
+                            ? lang === 'id'
+                              ? 'Kendala dilaporkan'
+                              : 'Issue reported'
+                            : lang === 'id'
+                              ? 'Belum dikonfirmasi 24 jam'
+                              : 'Unconfirmed > 24h'}
+                        </span>
+                        <span style={{ fontSize: 11.5, color: '#6B7872' }}>
+                          {task.delivered_at ? formatRelativeMinutes(task.delivered_at, nowMs, lang) : ''}
+                        </span>
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div className={`ref-cat-badge ref-cat-badge--${task.errand_type}`} style={{ width: 36, height: 36 }}>
+                          <CategoryGlyph type={task.errand_type} size={18} />
+                        </div>
+                        <div style={{ flex: 1, minWidth: 0 }}>
+                          <div style={{ fontSize: 14.5, fontWeight: 700 }}>
+                            {ERRAND_COPY[task.errand_type].label[lang]} ·{' '}
+                            {resident?.full_name.split(' ').slice(0, 2).join(' ')}
+                          </div>
+                          <div style={{ fontSize: 12, color: '#6B7872', marginTop: 1 }}>
+                            {lang === 'id' ? 'Relawan: ' : 'Volunteer: '}
+                            <strong>{volunteer?.full_name.split(' ')[0] ?? '-'}</strong>
+                            {task.cash_received_idr !== null
+                              ? ` · ${formatIdr(task.cash_received_idr)} (kembali ${formatIdr(task.change_returned_idr ?? 0)})`
+                              : ''}
+                          </div>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        className="ref-cta-btn"
+                        style={{ marginTop: 9, minHeight: 38, fontSize: 13, background: '#D17300', boxShadow: 'none' }}
+                        onClick={() => {
+                          setResolveModalTask(task);
+                          setResolutionNote(
+                            lang === 'id'
+                              ? 'Sudah ditelepon, barang dan kembalian diterima baik oleh warga.'
+                              : 'Confirmed via phone call; resident received items safely.'
+                          );
+                        }}
+                      >
+                        <Phone size={14} />
+                        <span>{lang === 'id' ? 'Telepon & Catat Hasil' : 'Call & Record Outcome'}</span>
+                      </button>
                     </div>
-                    <div style={{ fontSize: 13, color: '#4B5E57', marginTop: 4, lineHeight: 1.4 }}>
-                      {lang === 'id'
-                        ? 'Semua permintaan aktif sudah memiliki penanggung jawab. Pak Hendra hanya akan diberi tahu jika ada tugas lewat batas waktu.'
-                        : 'Every active request has a named owner. You are only notified on exceptions.'}
+                  );
+                })}
+
+                {exceptionCount === 0 && rtDirectClaimedTasks.length === 0 && (
+                  <div className="civic-card" style={{ textAlign: 'center', padding: '22px 14px' }}>
+                    <CheckCircle2 size={28} color="#135B41" style={{ marginBottom: 6 }} />
+                    <div style={{ fontSize: 15, fontWeight: 700 }}>
+                      {lang === 'id' ? 'Semua permintaan RT 07 tertangani' : 'All RT 07 requests handled'}
                     </div>
                   </div>
                 )}
+              </div>
 
-                {/* Weekly Summary Card — Bottom Dark Emerald Card (Phase 1 STACK 2026 Compliance) */}
-                <div className="rt-summary-card">
-                  <div
+              {/* Compact Dark Emerald Weekly Summary Card */}
+              <div className="rt-summary-card" style={{ padding: '11px 13px', borderRadius: 18 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
+                  <span style={{ fontSize: 13, fontWeight: 700, color: '#E4F4EC' }}>
+                    {lang === 'id' ? 'Ringkasan Mingguan RT 07' : 'RT 07 Weekly Summary'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowPhase2Sheet(true)}
                     style={{
-                      display: 'flex',
+                      border: '1px solid rgba(255,255,255,0.28)',
+                      background: 'rgba(255,255,255,0.14)',
+                      color: '#FFFFFF',
+                      borderRadius: 99,
+                      padding: '2px 8px',
+                      fontSize: 10.5,
+                      fontWeight: 700,
+                      display: 'inline-flex',
                       alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 8,
+                      gap: 4,
+                      cursor: 'pointer',
                     }}
                   >
-                    <span style={{ fontSize: 13.5, fontWeight: 700, color: '#E6F4EE' }}>
-                      {lang === 'id'
-                        ? 'Ringkasan Mingguan RT 07'
-                        : 'RT 07 Weekly Summary'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setShowPhase2Note((v) => !v)}
-                      style={{
-                        border: '1px solid rgba(255,255,255,0.28)',
-                        background: 'rgba(255,255,255,0.14)',
-                        color: '#FFFFFF',
-                        borderRadius: 99,
-                        padding: '3px 9px',
-                        fontSize: 11,
-                        fontWeight: 600,
-                        cursor: 'pointer',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: 4,
-                      }}
-                    >
-                      <FileSpreadsheet size={12} />
-                      <span>Phase 2</span>
-                    </button>
-                  </div>
-
-                  <div
-                    style={{
-                      display: 'grid',
-                      gridTemplateColumns: 'repeat(3, 1fr)',
-                      gap: 8,
-                      marginTop: 12,
-                    }}
-                  >
-                    <div
-                      style={{
-                        background: 'rgba(255,255,255,0.1)',
-                        borderRadius: 12,
-                        padding: '9px 8px',
-                        textAlign: 'center',
-                      }}
-                    >
-                      <div style={{ fontSize: 21, fontWeight: 700 }}>14</div>
-                      <div style={{ fontSize: 11, color: '#D1FAE5' }}>
-                        {lang === 'id' ? 'Permintaan' : 'Requests'}
-                      </div>
-                    </div>
-                    <div
-                      style={{
-                        background: 'rgba(255,255,255,0.1)',
-                        borderRadius: 12,
-                        padding: '9px 8px',
-                        textAlign: 'center',
-                      }}
-                    >
-                      <div style={{ fontSize: 21, fontWeight: 700 }}>14</div>
-                      <div style={{ fontSize: 11, color: '#D1FAE5' }}>
-                        {lang === 'id' ? 'Tertangani' : 'Owned (M1)'}
-                      </div>
-                    </div>
-                    <div
-                      style={{
-                        background: 'rgba(255,255,255,0.1)',
-                        borderRadius: 12,
-                        padding: '9px 8px',
-                        textAlign: 'center',
-                      }}
-                    >
-                      <div style={{ fontSize: 21, fontWeight: 700 }}>13</div>
-                      <div style={{ fontSize: 11, color: '#D1FAE5' }}>
-                        {lang === 'id' ? 'Terkonfirmasi' : 'Confirmed'}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div
-                    style={{
-                      marginTop: 11,
-                      padding: '6px 10px',
-                      borderRadius: 10,
-                      background: 'rgba(255,255,255,0.12)',
-                      fontSize: 11,
-                      color: '#FEF3C7',
-                      lineHeight: 1.35,
-                    }}
-                  >
-                    {UI_TEXT.rtSummaryPhase1Pill[lang]}
-                  </div>
-
-                  {showPhase2Note && (
-                    <div
-                      style={{
-                        marginTop: 9,
-                        padding: 10,
-                        borderRadius: 10,
-                        background: 'rgba(0,0,0,0.22)',
-                        fontSize: 11.5,
-                        color: '#E6F4EE',
-                        lineHeight: 1.4,
-                      }}
-                    >
-                      <div style={{ fontWeight: 700, marginBottom: 4, display: 'flex', gap: 5 }}>
-                        <CalendarClock size={14} />
-                        {lang === 'id'
-                          ? 'Tugas Terjaga untuk Final Day (19 Des 2026):'
-                          : 'Reserved Final Day Tasks (19 Dec 2026):'}
-                      </div>
-                      <div>1. Live SQL M1–M3 aggregation + 1-tap CSV export</div>
-                      <div>2. Recurring Weekly Requests via pg_cron</div>
-                      <div>3. Top Usability Fix & Regression QA</div>
-                    </div>
-                  )}
+                    <FileSpreadsheet size={11} /> Phase 2
+                  </button>
                 </div>
-              </>
-            )}
-
-            {/* TAB 2: KELOLA WARGA (RT Governance — Lightweight, Non-Bureaucratic) */}
-            {tab === 'manage' && (
-              <>
-                {/* 1. In-person Volunteer Verification (ZERO KTP/NIK!) */}
-                <div className="card">
-                  <div className="section-label" style={{ marginBottom: 4 }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <BadgeCheck size={17} color="#0F5C43" />
-                      {lang === 'id'
-                        ? 'Verifikasi Relawan Tatap Muka'
-                        : 'In-Person Volunteer Verification'}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 12, color: '#4B5E57', marginBottom: 11 }}>
-                    {lang === 'id'
-                      ? 'Tanpa unggah KTP/NIK. Ketua RT cukup mengaktifkan relawan yang dikenal langsung di RW 04.'
-                      : 'Zero KTP/ID uploads. Toggle verified status for neighbors you know in person.'}
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    {rwVolunteers.map((vol) => {
-                      const verified = vol.verified_by !== null;
-                      return (
-                        <div
-                          key={vol.id}
-                          style={{
-                            border: '1px solid #E6E4DD',
-                            borderRadius: 14,
-                            padding: 11,
-                            background: verified ? '#FCFDFC' : '#FFFDF7',
-                          }}
-                        >
-                          <div
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              gap: 8,
-                            }}
-                          >
-                            <div>
-                              <div style={{ fontSize: 14.5, fontWeight: 700, color: '#14221D' }}>
-                                {vol.full_name}
-                              </div>
-                              <div style={{ fontSize: 12, color: '#4B5E57' }}>
-                                {vol.community_group ?? 'Warga RW 04'} · RT {vol.rt_number}
-                              </div>
-                            </div>
-                            <button
-                              type="button"
-                              aria-label={`Verify ${vol.full_name}`}
-                              className={`switch-btn ${verified ? 'switch-btn--on' : 'switch-btn--off'}`}
-                              onClick={() => {
-                                triggerHaptic(14);
-                                onVerifyVolunteer(vol.id, !verified);
-                              }}
-                            >
-                              <span className="switch-knob" />
-                            </button>
-                          </div>
-
-                          <div
-                            style={{
-                              marginTop: 8,
-                              paddingTop: 8,
-                              borderTop: '1px solid #F1F5F2',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                            }}
-                          >
-                            <span
-                              className={`pill ${
-                                vol.is_suspended
-                                  ? 'pill--crimson'
-                                  : verified
-                                    ? 'pill--emerald'
-                                    : 'pill--amber'
-                              }`}
-                            >
-                              {vol.is_suspended
-                                ? lang === 'id'
-                                  ? 'Ditangguhkan'
-                                  : 'Suspended'
-                                : verified
-                                  ? lang === 'id'
-                                    ? 'Terverifikasi RT 07'
-                                    : 'RT 07 Verified'
-                                  : lang === 'id'
-                                    ? 'Menunggu verifikasi'
-                                    : 'Pending verification'}
-                            </span>
-                            {verified && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  triggerHaptic(14);
-                                  onSuspendVolunteer(vol.id, !vol.is_suspended);
-                                }}
-                                style={{
-                                  border: 'none',
-                                  background: 'transparent',
-                                  color: vol.is_suspended ? '#0F5C43' : '#B91C1C',
-                                  fontSize: 12,
-                                  fontWeight: 700,
-                                  cursor: 'pointer',
-                                }}
-                              >
-                                {vol.is_suspended
-                                  ? lang === 'id'
-                                    ? 'Aktifkan kembali'
-                                    : 'Reinstate'
-                                  : lang === 'id'
-                                    ? 'Tangguhkan'
-                                    : 'Suspend'}
-                              </button>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 7 }}>
+                  {[
+                    { num: '14', id: 'Permintaan', en: 'Requests' },
+                    { num: '14', id: 'Tertangani', en: 'Owned' },
+                    { num: '13', id: 'Konfirmasi', en: 'Confirmed' },
+                  ].map((kpi) => (
+                    <div key={kpi.id} style={{ background: 'rgba(255,255,255,0.11)', borderRadius: 10, padding: '5px 4px', textAlign: 'center' }}>
+                      <div style={{ fontSize: 17, fontWeight: 700, lineHeight: 1.1 }}>{kpi.num}</div>
+                      <div style={{ fontSize: 10.5, color: '#DCEFE4' }}>{lang === 'id' ? kpi.id : kpi.en}</div>
+                    </div>
+                  ))}
                 </div>
+                <div style={{ marginTop: 6, fontSize: 10.5, color: '#FDE68A', textAlign: 'center' }}>
+                  {lang === 'id'
+                    ? 'Pratinjau sintetis · Live SQL & CSV diselesaikan di Final Day'
+                    : 'Synthetic preview · Live metrics & CSV reserved for Final Day'}
+                </div>
+              </div>
+            </>
+          )}
 
-                {/* 2. Caregiver-Resident Linking (`linked_by_rt_id`) */}
-                <div className="card">
-                  <div className="section-label" style={{ marginBottom: 4 }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Link2 size={17} color="#0F5C43" />
-                      {lang === 'id'
-                        ? 'Tautkan Keluarga / Caregiver'
-                        : 'Link Family Caregivers'}
-                    </span>
-                  </div>
-                  <div style={{ fontSize: 12, color: '#4B5E57', marginBottom: 10 }}>
-                    {lang === 'id'
-                      ? 'Mencegah pengajuan bantuan atas nama warga tanpa persetujuan RT.'
-                      : 'Prevents unauthorized proxy requests on behalf of older residents.'}
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-                    {rtResidents.map((res) => (
+          {/* =====================================================
+              TAB 2: KELOLA WARGA (Governance Hub — 0px Scroll)
+              ===================================================== */}
+          {tab === 'manage' && (
+            <>
+              <div className="civic-card" style={{ padding: '10px 12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
+                  <span style={{ fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <BadgeCheck size={16} color="#135B41" />
+                    {lang === 'id' ? 'Verifikasi Relawan Tatap Muka' : 'In-Person Verification'}
+                  </span>
+                  <span className="pill pill--emerald" style={{ fontSize: 10.5 }}>
+                    {lang === 'id' ? 'Tanpa KTP' : 'No ID'}
+                  </span>
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 7, maxHeight: 176, overflowY: 'auto' }}>
+                  {rwVolunteers.map((vol) => {
+                    const verified = vol.verified_by !== null;
+                    return (
                       <div
-                        key={res.resident_id}
+                        key={vol.id}
                         style={{
-                          border: '1px solid #E6E4DD',
-                          borderRadius: 13,
-                          padding: 10,
+                          border: '1px solid #E2EAE5',
+                          borderRadius: 11,
+                          padding: '7px 10px',
+                          background: verified ? '#FAFDFB' : '#FFFDF7',
                           display: 'flex',
-                          flexDirection: 'column',
-                          gap: 6,
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                          <span style={{ fontWeight: 700, fontSize: 14 }}>{res.full_name}</span>
-                          {!res.has_smartphone && (
-                            <span className="pill pill--gray" style={{ fontSize: 10.5 }}>
-                              {lang === 'id' ? 'Tanpa ponsel' : 'No phone'}
-                            </span>
-                          )}
-                        </div>
-                        <select
-                          className="field-input"
-                          style={{ minHeight: 40, fontSize: 13 }}
-                          value={res.caregiver_id ?? ''}
-                          onChange={(e) => {
-                            triggerHaptic(10);
-                            onLinkCaregiver(
-                              res.resident_id,
-                              e.target.value ? e.target.value : null
-                            );
-                          }}
-                        >
-                          <option value="">
-                            {lang === 'id'
-                              ? '— Belum ditautkan keluarga —'
-                              : '— No caregiver linked —'}
-                          </option>
-                          {caregivers.map((cg) => (
-                            <option key={cg.id} value={cg.id}>
-                              {cg.full_name} ({cg.email})
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 3. Configurable RT Cash Cap */}
-                <div className="card">
-                  <div className="section-label" style={{ marginBottom: 4 }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <Banknote size={17} color="#0F5C43" />
-                      {lang === 'id' ? 'Batas Tunai di Pintu RT 07' : 'RT 07 Doorstep Cash Cap'}
-                    </span>
-                    <span className="pill pill--emerald">{formatIdr(rtCashCap)}</span>
-                  </div>
-                  <div style={{ fontSize: 12, color: '#4B5E57', marginBottom: 10 }}>
-                    {lang === 'id'
-                      ? 'Melindungi relawan agar tidak perlu menalangi nominal besar.'
-                      : 'Protects volunteers from fronting large out-of-pocket cash amounts.'}
-                  </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 8 }}>
-                    {CASH_CAP_PRESETS.map((cap) => (
-                      <button
-                        key={cap}
-                        type="button"
-                        className={`time-pill ${rtCashCap === cap ? 'time-pill--selected' : ''}`}
-                        style={{ minHeight: 40, fontSize: 13 }}
-                        onClick={() => {
-                          triggerHaptic(10);
-                          onUpdateCashCap(cap);
-                        }}
-                      >
-                        {formatIdr(cap)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* 4. Append-Only Audit Log (`task_events`) */}
-                <div className="card">
-                  <div className="section-label" style={{ marginBottom: 8 }}>
-                    <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <ScrollText size={16} color="#0F5C43" />
-                      {lang === 'id' ? 'Log Audit RT 07 (Append-Only)' : 'RT 07 Audit Log'}
-                    </span>
-                    <span className="pill pill--gray">{rtEvents.length}</span>
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                    {rtEvents.slice(0, 7).map((ev) => (
-                      <div
-                        key={ev.id}
-                        style={{
-                          fontSize: 12,
-                          borderBottom: '1px solid #F1F5F2',
-                          paddingBottom: 6,
-                          display: 'flex',
+                          alignItems: 'center',
                           justifyContent: 'space-between',
                           gap: 8,
                         }}
                       >
-                        <div>
-                          <div style={{ fontWeight: 600, color: '#14221D' }}>
-                            {EVENT_COPY[ev.event_type][lang]}
-                          </div>
-                          <div style={{ fontSize: 11, color: '#7C8C86' }}>
-                            #{ev.task_id} · {ev.event_type}
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ fontSize: 13.5, fontWeight: 700 }}>{vol.full_name}</div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 1 }}>
+                            <span style={{ fontSize: 11.5, color: '#6B7872' }}>
+                              {vol.community_group ?? 'RW 04'}
+                            </span>
+                            {verified && (
+                              <button
+                                type="button"
+                                onClick={() => onSuspendVolunteer(vol.id, !vol.is_suspended)}
+                                style={{
+                                  border: 'none',
+                                  background: 'transparent',
+                                  padding: 0,
+                                  fontSize: 11,
+                                  fontWeight: 700,
+                                  color: vol.is_suspended ? '#135B41' : '#C2272D',
+                                  cursor: 'pointer',
+                                  textDecoration: 'underline',
+                                }}
+                              >
+                                {vol.is_suspended ? 'Aktifkan' : 'Tangguhkan'}
+                              </button>
+                            )}
                           </div>
                         </div>
-                        <span style={{ fontSize: 11, color: '#7C8C86', whiteSpace: 'nowrap' }}>
-                          {formatRelativeMinutes(ev.created_at, nowMs, lang)}
-                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Verify ${vol.full_name}`}
+                          className={`switch-btn ${verified ? 'switch-btn--on' : 'switch-btn--off'}`}
+                          onClick={() => onVerifyVolunteer(vol.id, !verified)}
+                        >
+                          <span className="switch-knob" />
+                        </button>
                       </div>
-                    ))}
-                  </div>
+                    );
+                  })}
                 </div>
-              </>
-            )}
-          </div>
+              </div>
+
+              <div className="civic-card" style={{ padding: '10px 12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 7 }}>
+                  <span style={{ fontSize: 14, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <Banknote size={16} color="#D17300" />
+                    {lang === 'id' ? 'Batas Tunai di Pintu' : 'Doorstep Cash Cap'}
+                  </span>
+                  <span className="pill" style={{ background: '#FDECE6', color: '#DF582B' }}>
+                    {formatIdr(rtCashCap)}
+                  </span>
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
+                  {CASH_CAP_PRESETS.map((cap) => {
+                    const active = rtCashCap === cap;
+                    return (
+                      <button
+                        key={cap}
+                        type="button"
+                        onClick={() => onUpdateCashCap(cap)}
+                        style={{
+                          minHeight: 36,
+                          borderRadius: 10,
+                          border: `1.5px solid ${active ? '#DF582B' : '#E2EAE5'}`,
+                          background: active ? '#DF582B' : '#F4F6F5',
+                          color: active ? '#FFFFFF' : '#16231E',
+                          fontSize: 12.5,
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {formatShortIdr(cap)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <button
+                  type="button"
+                  className="setting-row-btn"
+                  style={{ minHeight: 50, padding: '8px 11px' }}
+                  onClick={() => setShowCaregiverSheet(true)}
+                >
+                  <div className="ref-cat-badge" style={{ background: '#3258E8', width: 34, height: 34 }}>
+                    <Link2 size={16} color="#FFFFFF" />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700 }}>
+                      {lang === 'id' ? 'Tautkan Keluarga / Pendamping' : 'Link Caregivers'}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: '#6B7872' }}>
+                      {linkedCount}/{rtResidents.length} {lang === 'id' ? 'warga tertaut' : 'linked'}
+                    </div>
+                  </div>
+                  <ChevronRight size={17} color="#6B7872" />
+                </button>
+
+                <button
+                  type="button"
+                  className="setting-row-btn"
+                  style={{ minHeight: 50, padding: '8px 11px' }}
+                  onClick={() => setShowAuditSheet(true)}
+                >
+                  <div className="ref-cat-badge" style={{ background: '#0B706B', width: 34, height: 34 }}>
+                    <ScrollText size={16} color="#FFFFFF" />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 14, fontWeight: 700 }}>
+                      {lang === 'id' ? 'Log Audit RT 07 (Append-Only)' : 'RT 07 Audit Log'}
+                    </div>
+                    <div style={{ fontSize: 11.5, color: '#6B7872' }}>
+                      {rtEvents.length} {lang === 'id' ? 'peristiwa · Zero PII' : 'events · Zero PII'}
+                    </div>
+                  </div>
+                  <ChevronRight size={17} color="#6B7872" />
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 
-      {/* Volunteer Picker Modal (Assign Escalated Task) */}
+      {/* Bottom 3-Tab Navigation Bar with Orange Active Dot */}
+      <nav className="ref-bottom-nav" aria-label="Navigasi pengurus RT">
+        {[
+          { key: 'exceptions' as const, icon: Bell, id: 'Tindakan', en: 'Action', badge: exceptionCount },
+          { key: 'manage' as const, icon: Users, id: 'Kelola', en: 'Manage', badge: 0 },
+          { key: 'assist' as const, icon: PlusCircle, id: 'Bantu Warga', en: 'Assist', badge: 0 },
+        ].map((item) => {
+          const active = tab === item.key;
+          const Icon = item.icon;
+          return (
+            <button
+              key={item.key}
+              type="button"
+              className={`ref-nav-item ${active ? 'ref-nav-item--active' : ''}`}
+              onClick={() => {
+                triggerHaptic(8);
+                setTab(item.key);
+              }}
+            >
+              <Icon size={20} strokeWidth={active ? 2.3 : 1.9} />
+              <span>{lang === 'id' ? item.id : item.en}</span>
+              {item.badge > 0 && <span className="ref-nav-badge">{item.badge}</span>}
+              {active && <span className="ref-nav-dot" aria-hidden="true" />}
+            </button>
+          );
+        })}
+      </nav>
+
+      {/* Modals & Sheets */}
       {assignModalTask && (
-        <div
-          className="sheet-backdrop"
-          onClick={() => setAssignModalTask(null)}
-          role="dialog"
-          aria-modal="true"
-        >
+        <div className="sheet-backdrop" onClick={() => setAssignModalTask(null)} role="dialog" aria-modal="true">
           <div className="sheet-panel" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-handle" />
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 10 }}>
-              <div style={{ fontSize: 16.5, fontWeight: 700 }}>
-                {lang === 'id'
-                  ? 'Tugaskan Relawan Terverifikasi RW 04'
-                  : 'Assign Verified RW 04 Volunteer'}
-              </div>
-              <button
-                type="button"
-                onClick={() => setAssignModalTask(null)}
-                style={{
-                  border: 'none',
-                  background: '#F1F5F2',
-                  width: 32,
-                  height: 32,
-                  borderRadius: 99,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                }}
-              >
-                <X size={17} />
-              </button>
+            <div style={{ fontSize: 16.5, fontWeight: 700, marginBottom: 10 }}>
+              {lang === 'id' ? 'Tugaskan Relawan RW 04' : 'Assign Verified Volunteer'}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
               {verifiedRwVolunteers.map((vol) => (
                 <button
                   key={vol.id}
                   type="button"
+                  className="setting-row-btn"
                   onClick={() => {
-                    triggerHaptic(18);
                     onAssignOrHandle(assignModalTask.id, vol.id);
                     setAssignModalTask(null);
                   }}
-                  style={{
-                    border: '1.5px solid #D5E4DC',
-                    background: '#FFFFFF',
-                    borderRadius: 14,
-                    padding: '12px 13px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    textAlign: 'left',
-                    cursor: 'pointer',
-                  }}
                 >
-                  <div>
-                    <div style={{ fontSize: 15, fontWeight: 700, color: '#14221D' }}>
-                      {vol.full_name}
-                    </div>
-                    <div style={{ fontSize: 12, color: '#0F5C43', fontWeight: 600 }}>
-                      {vol.community_group ?? 'Relawan RW 04'} · RT {vol.rt_number}
+                  <div className="ref-cat-badge" style={{ background: '#135B41', width: 36, height: 36 }}>
+                    <UserCheck size={17} color="#FFFFFF" />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: 15, fontWeight: 700 }}>{vol.full_name}</div>
+                    <div style={{ fontSize: 12, color: '#135B41', fontWeight: 600 }}>
+                      {vol.community_group ?? 'RW 04'} · RT {vol.rt_number}
                     </div>
                   </div>
-                  <span className="pill pill--emerald">
-                    {lang === 'id' ? 'Tugaskan' : 'Assign'}
-                  </span>
+                  <span className="pill pill--emerald">{lang === 'id' ? 'Tugaskan' : 'Assign'}</span>
                 </button>
               ))}
             </div>
@@ -1004,14 +721,8 @@ export const RtOfficerScreen: React.FC<RtOfficerScreenProps> = ({
         </div>
       )}
 
-      {/* Call & Resolve Outcome Modal (`rt_review`) */}
       {resolveModalTask && (
-        <div
-          className="sheet-backdrop"
-          onClick={() => setResolveModalTask(null)}
-          role="dialog"
-          aria-modal="true"
-        >
+        <div className="sheet-backdrop" onClick={() => setResolveModalTask(null)} role="dialog" aria-modal="true">
           <div className="sheet-panel" onClick={(e) => e.stopPropagation()}>
             <div className="sheet-handle" />
             {(() => {
@@ -1019,71 +730,35 @@ export const RtOfficerScreen: React.FC<RtOfficerScreenProps> = ({
               const vol = getProfile(db, resolveModalTask.assignee_id);
               return (
                 <>
-                  <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 6 }}>
-                    {lang === 'id' ? 'Tindak Lanjut & Catat Hasil' : 'Call & Record Resolution'}
+                  <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 8 }}>
+                    {lang === 'id' ? 'Telepon & Catat Hasil' : 'Call & Record Outcome'}
                   </div>
-                  <div
-                    style={{
-                      background: '#F8F7F4',
-                      borderRadius: 13,
-                      padding: 11,
-                      fontSize: 13,
-                      marginBottom: 11,
-                    }}
-                  >
-                    <div>
-                      <strong>{lang === 'id' ? 'Warga: ' : 'Resident: '}</strong>
-                      {res?.full_name} ({res?.phone})
-                    </div>
-                    <div style={{ marginTop: 3 }}>
-                      <strong>{lang === 'id' ? 'Relawan: ' : 'Volunteer: '}</strong>
-                      {vol?.full_name ?? '-'}
-                    </div>
+                  <div className="civic-card" style={{ background: '#F8F7F4', marginBottom: 10 }}>
+                    <div style={{ fontSize: 13.5 }}><strong>Warga:</strong> {res?.full_name} ({res?.phone})</div>
+                    <div style={{ fontSize: 13.5, marginTop: 2 }}><strong>Relawan:</strong> {vol?.full_name ?? '-'}</div>
                     {res && (
-                      <a
-                        href={`tel:${res.phone.replace(/[^0-9+]/g, '')}`}
-                        className="btn-secondary btn-compact"
-                        style={{ marginTop: 9, textDecoration: 'none' }}
-                      >
-                        <Phone size={15} />
-                        {lang === 'id' ? `Telepon ${res.full_name}` : `Call ${res.full_name}`}
+                      <a href={`tel:${res.phone.replace(/[^0-9+]/g, '')}`} className="senior-tts-btn" style={{ marginTop: 8, minHeight: 40, fontSize: 13.5, textDecoration: 'none' }}>
+                        <Phone size={15} /> Telepon {res.full_name}
                       </a>
                     )}
                   </div>
-
-                  <label className="field-label" htmlFor="rt-resolution-note">
-                    {lang === 'id' ? 'Catatan hasil konfirmasi RT' : 'RT resolution outcome'}
-                  </label>
                   <textarea
-                    id="rt-resolution-note"
                     rows={3}
                     className="field-input"
-                    style={{ minHeight: 74, resize: 'none', marginBottom: 12 }}
+                    style={{ minHeight: 70, resize: 'none', marginBottom: 11 }}
                     value={resolutionNote}
                     onChange={(e) => setResolutionNote(e.target.value)}
                   />
-
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button
-                      type="button"
-                      className="btn-muted-outline"
-                      onClick={() => setResolveModalTask(null)}
-                    >
-                      {lang === 'id' ? 'Batal' : 'Cancel'}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-primary btn-compact"
-                      onClick={() => {
-                        triggerHaptic(20);
-                        onResolveReview(resolveModalTask.id, resolutionNote);
-                        setResolveModalTask(null);
-                      }}
-                    >
-                      <ShieldCheck size={17} />
-                      {lang === 'id' ? 'Tandai Tuntas' : 'Mark Resolved'}
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    className="ref-cta-btn"
+                    onClick={() => {
+                      onResolveReview(resolveModalTask.id, resolutionNote);
+                      setResolveModalTask(null);
+                    }}
+                  >
+                    <ShieldCheck size={17} /> {lang === 'id' ? 'Tandai Tuntas' : 'Mark Resolved'}
+                  </button>
                 </>
               );
             })()}
@@ -1091,63 +766,96 @@ export const RtOfficerScreen: React.FC<RtOfficerScreenProps> = ({
         </div>
       )}
 
-      {/* Direct RT Officer Delivery Logging Modal */}
       {directDeliverTask && (
-        <div
-          className="sheet-backdrop"
-          onClick={() => setDirectDeliverTask(null)}
-          role="dialog"
-          aria-modal="true"
-        >
-          <form
-            className="sheet-panel"
-            onClick={(e) => e.stopPropagation()}
-            onSubmit={handleDirectDeliverSubmit}
-          >
+        <div className="sheet-backdrop" onClick={() => setDirectDeliverTask(null)} role="dialog" aria-modal="true">
+          <form className="sheet-panel" onClick={(e) => e.stopPropagation()} onSubmit={handleDirectDeliverSubmit}>
             <div className="sheet-handle" />
             <div style={{ fontSize: 17, fontWeight: 700, marginBottom: 10 }}>
-              {lang === 'id'
-                ? 'Catat Pengantaran Langsung oleh RT'
-                : 'Log Direct RT Delivery'}
+              {lang === 'id' ? 'Catat Pengantaran RT' : 'Log Direct RT Delivery'}
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 11 }}>
               <div>
-                <label className="field-label">
-                  {lang === 'id' ? 'Uang diterima (Rp)' : 'Cash received (Rp)'}
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  step={1000}
-                  className="field-input"
-                  value={cashReceived}
-                  onChange={(e) => setCashReceived(e.target.value)}
-                />
+                <label className="field-label">Uang diterima (Rp)</label>
+                <input type="number" min={0} step={1000} className="field-input" value={cashReceived} onChange={(e) => setCashReceived(e.target.value)} />
               </div>
               <div>
-                <label className="field-label">
-                  {lang === 'id' ? 'Kembalian (Rp)' : 'Change (Rp)'}
-                </label>
-                <input
-                  type="number"
-                  min={0}
-                  step={1000}
-                  className="field-input"
-                  value={changeReturned}
-                  onChange={(e) => setChangeReturned(e.target.value)}
-                />
+                <label className="field-label">Kembalian (Rp)</label>
+                <input type="number" min={0} step={1000} className="field-input" value={changeReturned} onChange={(e) => setChangeReturned(e.target.value)} />
               </div>
             </div>
-            {deliverError && (
-              <div className="banner banner--orange" style={{ marginBottom: 10, fontSize: 12.5 }}>
-                {deliverError}
-              </div>
-            )}
-            <button type="submit" className="btn-primary btn-compact">
-              <CheckCircle2 size={18} />
-              {lang === 'id' ? 'Simpan Pengantaran' : 'Save Delivery'}
+            {deliverError && <div className="senior-inline-error" style={{ marginBottom: 10 }}>{deliverError}</div>}
+            <button type="submit" className="ref-cta-btn">
+              <CheckCircle2 size={18} /> Simpan Pengantaran
             </button>
           </form>
+        </div>
+      )}
+
+      {showCaregiverSheet && (
+        <div className="sheet-backdrop" onClick={() => setShowCaregiverSheet(false)} role="dialog" aria-modal="true">
+          <div className="sheet-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-handle" />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <span style={{ fontSize: 16.5, fontWeight: 700 }}>Tautkan Keluarga / Pendamping</span>
+              <button type="button" onClick={() => setShowCaregiverSheet(false)} style={{ border: 'none', background: '#F1F3F2', width: 32, height: 32, borderRadius: 99, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={16} /></button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {rtResidents.map((res) => (
+                <div key={res.resident_id} className="civic-card" style={{ padding: 10 }}>
+                  <div style={{ fontWeight: 700, fontSize: 14, marginBottom: 6 }}>{res.full_name}</div>
+                  <select
+                    className="field-input"
+                    style={{ minHeight: 40, fontSize: 13 }}
+                    value={res.caregiver_id ?? ''}
+                    onChange={(e) => onLinkCaregiver(res.resident_id, e.target.value ? e.target.value : null)}
+                  >
+                    <option value="">— Belum ditautkan —</option>
+                    {caregivers.map((cg) => (
+                      <option key={cg.id} value={cg.id}>{cg.full_name} ({cg.email})</option>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showAuditSheet && (
+        <div className="sheet-backdrop" onClick={() => setShowAuditSheet(false)} role="dialog" aria-modal="true">
+          <div className="sheet-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-handle" />
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
+              <span style={{ fontSize: 16.5, fontWeight: 700 }}>Log Audit RT 07 (Append-Only)</span>
+              <button type="button" onClick={() => setShowAuditSheet(false)} style={{ border: 'none', background: '#F1F3F2', width: 32, height: 32, borderRadius: 99, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><X size={16} /></button>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              {rtEvents.slice(0, 10).map((ev) => (
+                <div key={ev.id} style={{ fontSize: 12.5, borderBottom: '1px solid #EEF2EF', paddingBottom: 6, display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ fontWeight: 600 }}>{EVENT_COPY[ev.event_type][lang]}</span>
+                  <span style={{ fontSize: 11, color: '#6B7872' }}>{formatRelativeMinutes(ev.created_at, nowMs, lang)}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {showPhase2Sheet && (
+        <div className="sheet-backdrop" onClick={() => setShowPhase2Sheet(false)} role="dialog" aria-modal="true">
+          <div className="sheet-panel" onClick={(e) => e.stopPropagation()}>
+            <div className="sheet-handle" />
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
+              <CalendarClock size={19} color="#135B41" />
+              <span style={{ fontSize: 16.5, fontWeight: 700 }}>Fitur Phase 2 (Final Day STACK 2026)</span>
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 13, marginBottom: 12 }}>
+              <div className="civic-card" style={{ padding: 10 }}><strong>1. Live SQL M1–M3 & Ekspor CSV</strong></div>
+              <div className="civic-card" style={{ padding: 10 }}><strong>2. Permintaan Berulang Mingguan (pg_cron)</strong></div>
+              <div className="civic-card" style={{ padding: 10 }}><strong>3. Top Usability Fix & Regression QA</strong></div>
+            </div>
+            <button type="button" className="ref-cta-btn" onClick={() => setShowPhase2Sheet(false)}>Mengerti</button>
+          </div>
         </div>
       )}
     </div>
