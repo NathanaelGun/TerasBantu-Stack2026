@@ -1,0 +1,18 @@
+{
+  "name": "TerasBantu — RT 07 / RW 04",
+  "short_name": "TerasBantu",
+  "description": "Accountable, privacy-first neighborhood errand dispatch for older residents, verified volunteers, and RT/RW officers.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F8F7F4",
+  "theme_color": "#0F5C43",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
