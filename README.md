@@ -1,17 +1,32 @@
-# TerasBantu
+<div align="center">
 
-> **“When a request for help belongs to everyone, it belongs to no one.”**
+<img src="./docs/assets/hero-banner.png" alt="TerasBantu — Accountable, Privacy-First Errand Dispatch for Older Residents, Neighborhood Volunteers & RT/RW Officers" width="100%" />
 
-**Accountable, Privacy-First Errand Dispatch for Older Residents, Neighborhood Volunteers, and RT/RW Officers**  
-**STACK 2026 by GDGoC ITB** · **Team `larpathon`** · **Selected Case:** Case 2 — *Stronger Communities and Everyday Services*
+<br />
 
-- **Figma UI/UX Design System & Prototype:** [figma.com/design/h7awAPuJ8bBGyrMJZ79ZYB](https://www.figma.com/design/h7awAPuJ8bBGyrMJZ79ZYB)
-- **Synthetic Demo Credentials & Test Scenarios:** [docs/DEMO_ACCOUNTS.md](./docs/DEMO_ACCOUNTS.md)
-- **UI/UX Design System & Accessibility Spec:** [docs/DESIGN_SYSTEM.md](./docs/DESIGN_SYSTEM.md)
+[![Competition](https://img.shields.io/badge/STACK_2026-GDGoC_ITB_Semifinal-0F5C43?style=for-the-badge)](https://gdgoncampusitb.com/hackathon)
+[![Case 2](https://img.shields.io/badge/Case_2-Stronger_Communities-18644E?style=for-the-badge)](#1-overview--problem-context)
+[![Tests](https://img.shields.io/badge/Guardrail_Tests-10%2F10_Passing-1E7F61?style=for-the-badge)](./terasbantu-mobile/src/core/engine.test.ts)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Strict_Mode-3258E8?style=for-the-badge)](./terasbantu-mobile/tsconfig.json)
+[![Architecture](https://img.shields.io/badge/Runtime-Zero_AI_%C2%B7_Deterministic_RLS-0B3D2C?style=for-the-badge)](#1-overview--problem-context)
+[![Figma](https://img.shields.io/badge/Figma-UI%2FUX_Design_System-DF582B?style=for-the-badge&logo=figma&logoColor=white)](https://www.figma.com/design/h7awAPuJ8bBGyrMJZ79ZYB)
+
+<p align="center">
+  <a href="#3-quick-start-run-locally-in-under-1-minute"><strong>Quick Start</strong></a> ·
+  <a href="#2-role-based-uiux-showcase"><strong>Role Showcase</strong></a> ·
+  <a href="#4-semifinal-submission-status--progress-honesty"><strong>Progress Honesty</strong></a> ·
+  <a href="./docs/DEMO_ACCOUNTS.md"><strong>Demo Accounts</strong></a> ·
+  <a href="./docs/DESIGN_SYSTEM.md"><strong>Design System</strong></a> ·
+  <a href="https://www.figma.com/design/h7awAPuJ8bBGyrMJZ79ZYB"><strong>Figma Prototype</strong></a>
+</p>
+
+</div>
 
 ---
 
 ## 1. Overview & Problem Context
+
+> **“When a request for help belongs to everyone, it belongs to no one.”**
 
 Informal neighborhood errand coordination over WhatsApp (both RW broadcast groups and 1-to-1 private chats) fails older adults living alone or daytime-alone with remote caregivers in three predictable ways:
 1. **Unclear ownership:** Public group requests trigger diffusion of responsibility or *sungkan* (hesitation to burden neighbors), while 1-to-1 private chats stall behind awkward manual delegation when a contacted helper is busy.
@@ -23,22 +38,27 @@ Informal neighborhood errand coordination over WhatsApp (both RW broadcast group
 - **Need-to-Know Privacy (UU No. 27/2022):** Unassigned volunteers see only the **errand category, time window, and RT number** (`open_tasks_public`). Resident name, address, and phone unlock solely for the assigned volunteer while the task is active (`FLAG_SECURE`) and revoke automatically upon release or completion. Pharmacy pickups strictly disable text notes and receipt photos so medicine names are never stored.
 - **Nothing Falls Through:** Unclaimed urgent requests escalate automatically to the RT officer after **15 minutes** (**30 minutes** before scheduled windows). Unconfirmed deliveries after **24 hours** or reported issues route to RT review, and a permanent **`112` Emergency Bar** redirects medical emergencies away from the app.
 
+<p align="center">
+  <img src="./docs/assets/service-loop-architecture.png" alt="TerasBantu 5-Step Deterministic Service Loop & Privacy Visibility Rules" width="100%" />
+</p>
+
 ---
 
-## 2. Semifinal Submission Status & Progress Honesty
+## 2. Role-Based UI/UX Showcase
 
-In strict compliance with the **STACK 2026 Competition Rules** on accurate progress reporting and simulated data identification:
+One mobile application adapts its interface by role — pairing **Proposal Forest Green** neighborhood trust, **`IBM Plex Sans`** high-legibility typography, and zero-typing tactile tiles for seniors (`>= 56dp` touch targets):
 
-| Deliverable / Component | Status (30 Nov 2026 — Semifinal) | Notes |
-| :--- | :--- | :--- |
-| **Exploratory Field Discovery (`RT 07 / RW 04`, `n = 5`) & System Architecture** | **Completed** | Documented in the Semifinal Proposal (Sections 2–6). |
-| **Figma UI/UX Design System & Multi-Role Flows** | **Completed** | Proposal Forest Green tokens, `IBM Plex Sans` elder ramp, reusable variants, and wired prototype flows. |
-| **Interactive Clickable Mobile Prototype (`terasbantu-mobile/`)** | **Completed (Simulated Frontend Prototype)** | Runnable React + TypeScript interactive prototype with **100% synthetic data (`is_synthetic = true`)** persisted in browser `localStorage`, client-side simulation of RLS/RPC invariants, spoken Web Speech API Text-to-Speech (`id-ID` / `en-US`), and live role/scenario controls. |
-| **Automated Invariant Unit Tests (`T01–T09`)** | **Completed (10 passing Vitest checks)** | Validates blind feed filtering, cross-RW isolation, atomic concurrent claims, PII unlock/revocation, pharmacy note/receipt blocks, Rp 200,000 cash cap, and escalation math on the prototype engine. |
-| **Production Flutter Android App + Live Supabase PostgreSQL/RLS + `pg_cron` + FCM** | **Planned (`1–18 Dec 2026`)** | Scheduled for the Product Improvement sprint & Pilot RW Field Trial per Proposal Section 5.3. |
-| **Live SQL `M1–M3` RT Weekly Summary + CSV Export & Recurring Errands** | **Planned Final Day Tasks (`19 Dec 2026`)** | Clearly badged in Screen C as synthetic previews reserved for the Final Day build session (Proposal Section 5.4). |
+<p align="center">
+  <img src="./docs/assets/role-screens-showcase.png" alt="TerasBantu Role Screens — Older Resident, Verified RW Volunteer, and RT Officer" width="100%" />
+</p>
 
-> **Synthetic Data Notice:** Every account, resident name, street address, phone number, cash record, and receipt placeholder in this repository is **100% synthetic** (`RT 07 / RW 04` demo sandbox). No real resident personal data, ID card (`KTP`) numbers, or API secrets are stored in this repository.
+<details>
+<summary><strong>View Design System Foundations (Color Palette, IBM Plex Sans Scale &amp; UU PDP Guardrails)</strong></summary>
+<br />
+<p align="center">
+  <img src="./docs/assets/design-foundations.png" alt="TerasBantu Design System Foundations" width="100%" />
+</p>
+</details>
 
 ---
 
@@ -75,7 +95,24 @@ npm run build
 
 ---
 
-## 4. Demo Accounts & Guided Judge Walkthrough
+## 4. Semifinal Submission Status & Progress Honesty
+
+In strict compliance with the **STACK 2026 Competition Rules** on accurate progress reporting and simulated data identification:
+
+| Deliverable / Component | Status (30 Nov 2026 — Semifinal) | Notes |
+| :--- | :--- | :--- |
+| **Exploratory Field Discovery (`RT 07 / RW 04`, `n = 5`) & System Architecture** | **Completed** | Documented in the Semifinal Proposal (Sections 2–6). |
+| **Figma UI/UX Design System & Multi-Role Flows** | **Completed** | Proposal Forest Green tokens, `IBM Plex Sans` elder ramp, reusable variants, and wired prototype flows. |
+| **Interactive Clickable Mobile Prototype (`terasbantu-mobile/`)** | **Completed (Simulated Frontend Prototype)** | Runnable React + TypeScript interactive prototype with **100% synthetic data (`is_synthetic = true`)** persisted in browser `localStorage`, client-side simulation of RLS/RPC invariants, spoken Web Speech API Text-to-Speech (`id-ID` / `en-US`), and live role/scenario controls. |
+| **Automated Invariant Unit Tests (`T01–T09`)** | **Completed (10 passing Vitest checks)** | Validates blind feed filtering, cross-RW isolation, atomic concurrent claims, PII unlock/revocation, pharmacy note/receipt blocks, Rp 200,000 cash cap, and escalation math on the prototype engine. |
+| **Production Flutter Android App + Live Supabase PostgreSQL/RLS + `pg_cron` + FCM** | **Planned (`1–18 Dec 2026`)** | Scheduled for the Product Improvement sprint & Pilot RW Field Trial per Proposal Section 5.3. |
+| **Live SQL `M1–M3` RT Weekly Summary + CSV Export & Recurring Errands** | **Planned Final Day Tasks (`19 Dec 2026`)** | Clearly badged in Screen C as synthetic previews reserved for the Final Day build session (Proposal Section 5.4). |
+
+> **Synthetic Data Notice:** Every account, resident name, street address, phone number, cash record, and receipt placeholder in this repository is **100% synthetic** (`RT 07 / RW 04` demo sandbox). No real resident personal data, ID card (`KTP`) numbers, or API secrets are stored in this repository.
+
+---
+
+## 5. Demo Accounts & Guided Judge Walkthrough
 
 All temporary sandbox accounts share the password **`123456`** (full matrix in [docs/DEMO_ACCOUNTS.md](./docs/DEMO_ACCOUNTS.md)):
 
@@ -97,13 +134,14 @@ All temporary sandbox accounts share the password **`123456`** (full matrix in [
 
 ---
 
-## 5. Repository Structure
+## 6. Repository Structure
 
 ```text
 TerasBantu-Stack2026/
-├── README.md                          # Project overview, setup, honesty scope & judge guide
+├── README.md                          # Project overview, visual showcase, honesty scope & judge guide
 ├── package.json                       # Root convenience scripts delegating to terasbantu-mobile/
 ├── docs/
+│   ├── assets/                        # High-DPI showcase banners & design foundation previews
 │   ├── DEMO_ACCOUNTS.md               # Complete synthetic accounts, seed tasks & test flows
 │   └── DESIGN_SYSTEM.md               # UI/UX design tokens, typography, accessibility & Figma links
 └── terasbantu-mobile/                 # Interactive React + TypeScript + Vite mobile prototype
@@ -128,7 +166,7 @@ TerasBantu-Stack2026/
 
 ---
 
-## 6. Team `larpathon`
+## 7. Team `larpathon`
 
 | Member | Role | Core Responsibilities |
 | :--- | :--- | :--- |
@@ -139,7 +177,7 @@ TerasBantu-Stack2026/
 
 ---
 
-## 7. Third-Party Resources & Material AI Assistance Disclosure
+## 8. Third-Party Resources & Material AI Assistance Disclosure
 
 ### Third-Party Libraries & Assets
 - **React 19 & Vite 6** (MIT License) — Interactive Semifinal web prototype runtime and bundler.

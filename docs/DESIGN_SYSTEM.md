@@ -3,6 +3,14 @@
 - **Figma Design System & Clickable Prototype:** [figma.com/design/h7awAPuJ8bBGyrMJZ79ZYB](https://www.figma.com/design/h7awAPuJ8bBGyrMJZ79ZYB)
 - **Interactive Prototype Stylesheet:** [`terasbantu-mobile/src/styles/theme.css`](../terasbantu-mobile/src/styles/theme.css)
 
+<p align="center">
+  <img src="./assets/design-foundations.png" alt="TerasBantu Design System Foundations — Proposal Forest Green, IBM Plex Sans & UU PDP Guardrails" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./assets/role-screens-showcase.png" alt="TerasBantu Role Screens Showcase" width="100%" />
+</p>
+
 ---
 
 ## 1. Design Philosophy & Reference Synthesis
